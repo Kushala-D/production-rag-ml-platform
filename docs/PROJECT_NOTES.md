@@ -1,0 +1,604 @@
+# Production-Ready RAG Platform with MLOps
+
+## Project Development Notes and Command Log
+
+This document records the commands, code execution steps, installation procedures, and validation results used during project development.
+
+## 1. Environment Setup
+
+**Project directory**
+```cmd
+mkdir C:\Users\DELL\Documents\production-rag-ml-platform
+cd /d C:\Users\DELL\Documents\production-rag-ml-platform
+```
+
+**Create and activate virtual environment**
+```cmd
+python -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+**Check Python and pip**
+```cmd
+python --version
+python -m pip --version
+```
+
+## 2. Project Structure
+
+```cmd
+mkdir src data evaluation tests frontend deployment .github
+mkdir src\ingestion src\retrieval src\generation src\api src\utils
+```
+
+**Create Python package files**
+```cmd
+type nul > src\__init__.py
+type nul > src\ingestion\__init__.py
+type nul > src\retrieval\__init__.py
+type nul > src\generation\__init__.py
+type nul > src\api\__init__.py
+type nul > src\utils\__init__.py
+```
+
+## 3. Dependency Installation
+
+```cmd
+python -m pip install -r requirements.txt
+python -m pip check
+```
+
+**Validation:** No broken requirements found.
+
+## 4. Configuration Validation
+
+```cmd
+python -c "from src.utils.config import *; print('Project root:', PROJECT_ROOT); print('App:', APP_NAME); print('Embedding model:', EMBEDDING_MODEL); print('Chunk size:', CHUNK_SIZE); print('Chunk overlap:', CHUNK_OVERLAP); print('Top K:', TOP_K)"
+```
+
+**Result:** Configuration loaded successfully.
+
+## 5. Logging Utility Validation
+
+```cmd
+python -c "from src.utils.logger import get_logger; logger = get_logger('RAG-Platform'); logger.info('Logging utility initialized successfully'); logger.warning('Test warning message')"
+```
+
+**Result:** INFO and WARNING messages displayed successfully.
+
+## 6. Data Directory Setup
+
+```cmd
+mkdir data\documents data\vector_store
+type nul > data\documents\.gitkeep
+type nul > data\vector_store\.gitkeep
+tree data /A /F
+```
+
+**Result:** Both directories created successfully.
+
+## 7. PDF Document Ingestion
+
+**Verify PDF file**
+```cmd
+dir data\documents
+```
+
+**Test PDF loader import**
+```cmd
+python -c "from src.ingestion.pdf_loader import load_pdf; print('PDF loader imported successfully')"
+```
+
+**Extract PDF text**
+```cmd
+python -c "from src.ingestion.pdf_loader import load_pdf; docs = load_pdf('data/documents/attention_is_all_you_need.pdf'); print('\nTotal extracted pages:', len(docs)); print('\nFirst page metadata:', docs[0]['metadata']); print('\nFirst 500 characters:\n', docs[0]['text'][:500])"
+```
+
+**Result:**
+- PDF: attention_is_all_you_need.pdf
+- Pages extracted: 15
+- Text extraction: Successful
+- Source and page metadata: Preserved
+
+## 8. Text Chunking
+
+**Test text splitter import**
+```cmd
+python -c "from src.ingestion.text_splitter import split_documents; print('Text splitter imported successfully')"
+```
+
+**Test complete ingestion pipeline**
+```cmd
+python -c "from src.ingestion.pdf_loader import load_pdf; from src.ingestion.text_splitter import split_documents; docs = load_pdf('data/documents/attention_is_all_you_need.pdf'); chunks = split_documents(docs); print('\nTotal pages:', len(docs)); print('Total chunks:', len(chunks)); print('First chunk metadata:', chunks[0]['metadata']); print('First chunk length:', len(chunks[0]['text'])); print('\nFirst chunk preview:\n', chunks[0]['text'][:500]); print('\nMaximum chunk length:', max(len(c['text']) for c in chunks)); print('Minimum chunk length:', min(len(c['text']) for c in chunks))"
+```
+
+**Result:**
+- Pages processed: 15
+- Chunks created: 66
+- Chunk size: 800 characters
+- Chunk overlap: 150 characters
+- Maximum chunk length: 800
+- Minimum chunk length: 167
+- Metadata: Preserved
+
+## 9. Embedding Module
+
+**File created:** `src/retrieval/embeddings.py`
+
+**Purpose:**
+- Load the Sentence Transformers embedding model.
+- Convert text chunks into numerical vectors.
+- Normalize embeddings for similarity search.
+- Reuse the loaded model instead of loading it repeatedly.
+
+**Model:** `sentence-transformers/all-MiniLM-L6-v2`
+
+**Test embedding module import**
+```cmd
+python -c "from src.retrieval.embeddings import generate_embeddings, get_embedding_model; print('Embedding module imported successfully')"
+```
+
+**Status:** Import successful. Embedding model execution and validation pending.
+
+**Validation command:**
+```cmd
+python -c "from src.ingestion.pdf_loader import load_pdf; from src.ingestion.text_splitter import split_documents; from src.retrieval.embeddings import generate_embeddings; docs = load_pdf('data/documents/attention_is_all_you_need.pdf'); chunks = split_documents(docs); texts = [chunk['text'] for chunk in chunks]; vectors = generate_embeddings(texts); print('\nTotal chunks:', len(chunks)); print('Embedding matrix shape:', vectors.shape); print('Embedding dimensions:', vectors.shape[1]); print('Data type:', vectors.dtype); print('All embeddings finite:', __import__('numpy').isfinite(vectors).all()); print('First vector norm:', round(float(__import__('numpy').linalg.norm(vectors[0])), 4))"
+```
+
+**Validation results:**
+- PDF pages extracted: 15
+- Text chunks: 66
+- Embedding matrix shape: (66, 384)
+- Embedding dimensions: 384
+- Data type: float32
+- All embeddings finite: True
+- First vector norm: 1.0
+
+**Status:** Implemented and successfully validated.
+
+### 10. FAISS Vector Store and Semantic Retrieval
+
+**File created:** `src/retrieval/vector_store.py`
+
+**Purpose:**
+- Store document embeddings in a FAISS index.
+- Save document chunk metadata separately.
+- Load the saved index for future searches.
+- Retrieve the most relevant chunks using semantic similarity.
+- Preserve source, page, and chunk metadata for citations.
+
+**FAISS configuration:**
+- Index type: `IndexFlatIP`
+- Similarity: Inner product on normalized embeddings (equivalent to cosine similarity)
+- Embedding dimensions: 384
+- Indexed chunks: 66
+- Retrieval default: Top 4 chunks
+
+**Generated files:**
+- `data/vector_store/faiss.index`
+- `data/vector_store/metadata.json`
+
+**Validation results:**
+- FAISS module import: Passed
+- Index creation: Passed
+- Index loading: Passed
+- Vector count: 66
+- Metadata count: 66
+- Vector dimensions: 384
+
+**Semantic retrieval test 1:**
+Question: How does the self-attention mechanism work in the Transformer architecture?
+
+Top results:
+- Page 5, score 0.6929
+- Page 3, score 0.6750
+- Page 6, score 0.5322
+- Page 2, score 0.5011
+
+Assessment: Top results contained relevant explanations of multi-head attention and encoder self-attention.
+
+**Semantic retrieval test 2:**
+Question: What is scaled dot-product attention and why is the dot product scaled?
+
+Top results:
+- Page 4, score 0.6001
+- Page 4, score 0.5938
+- Page 4, score 0.5269
+
+Assessment: All three retrieved chunks were relevant to scaled dot-product attention, the scaling factor, and multi-head attention.
+
+**Status:** Implemented and functionally validated with two semantic retrieval tests.
+
+### 11. Answer Generation Module
+
+**File created:** `src/generation/answer_generator.py`
+
+**Technology:** OpenAI Python SDK
+
+**Configured provider:** OpenAI
+
+**Configured model:** gpt-4.1-mini
+
+**Implemented functions:**
+
+1. `build_context()`
+   - Combines retrieved document chunks.
+   - Includes source filenames and page numbers.
+   - Prepares context for LLM input.
+
+2. `generate_answer()`
+   - Accepts a user question and retrieved chunks.
+   - Constructs a grounded-answer prompt.
+   - Calls the configured OpenAI model when credentials are available.
+   - Returns the answer, source references, and model name.
+   - Handles missing API credentials.
+   - Handles empty retrieval results without calling an LLM.
+
+**Validation results:**
+
+| Test | Result |
+|---|---|
+| Module import | Passed |
+| Context construction | Passed |
+| Source and page metadata | Passed |
+| Missing API-key handling | Passed |
+| Empty-context handling | Passed |
+| Actual LLM response | Not yet tested |
+
+**Security consideration:**
+- API keys are loaded through environment variables.
+- API keys must not be hardcoded or committed to GitHub.
+- No paid API requests were made during these tests.
+
+**Status:** Implemented and locally validated. Actual LLM integration test pending API configuration.
+
+## 12. Complete RAG Pipeline Integration
+
+### File Created
+- src/rag_pipeline.py
+
+### Main Function
+- ask_question(question, top_k=4)
+
+### Workflow
+1. Validate the user question.
+2. Generate query embeddings.
+3. Retrieve relevant chunks from FAISS.
+4. Generate a grounded answer using retrieved context.
+5. Return the answer, source references, model name, and retrieval count.
+
+### Validation Results
+- Pipeline import: Passed
+- Empty-question validation: Passed
+- Query embedding: Passed
+- FAISS retrieval: Passed
+- Missing OpenAI API key handling: Passed
+- Paid API request: Not made
+
+### Current Status
+The retrieval and answer-generation components are integrated.
+Actual LLM response generation remains pending API configuration.
+
+## 13. FastAPI Backend Development
+
+### Files Created
+- src/api/main.py
+- src/api/schemas.py
+- tests/test_api.py
+
+### API Endpoints
+- GET / : API information
+- GET /health : Health status
+- POST /ask : RAG question-answering endpoint
+- GET /docs : Swagger UI
+- GET /redoc : ReDoc documentation
+
+### Request Validation
+- Question length: 1–2000 characters
+- top_k range: 1–10
+- Default top_k: 4
+
+### Error Handling
+- HTTP 422: Invalid request
+- HTTP 503: Missing LLM configuration
+- HTTP 400: Invalid question
+- HTTP 500: Unexpected server error
+
+### Automated Testing
+Command:
+python -m pytest tests/test_api.py -v
+
+Result:
+- 6 tests passed
+- Root endpoint: Passed
+- Health endpoint: Passed
+- Empty question validation: Passed
+- Invalid top_k validation: Passed
+- Excessive top_k validation: Passed
+- Maximum question length validation: Passed
+
+### Current Status
+FastAPI backend implemented and basic API tests passed.
+Actual LLM answer generation remains pending API configuration.
+
+## 14. Streamlit Frontend Development
+
+### File Created
+- frontend/app.py
+
+### Technologies
+- Streamlit
+- Requests
+- FastAPI REST API
+
+### Implemented Features
+- Chat-based question interface
+- Adjustable top_k retrieval setting
+- Backend health-check button
+- FastAPI integration
+- Answer display
+- Source citation display
+- Chat history using session state
+- API error handling
+
+### Validation Results
+- Frontend syntax validation: Passed
+- Streamlit dependency: Verified
+- Requests dependency: Verified
+- Dependency check: Passed
+- Streamlit application launch: Passed
+- FastAPI backend connection: Passed
+- Backend health check: Passed
+- Question submission: Passed
+- Missing API key handling: Passed
+
+### Runtime
+FastAPI:
+http://127.0.0.1:8000
+
+Streamlit:
+http://localhost:8501
+
+### Current Status
+The Streamlit frontend is connected to the FastAPI backend.
+Actual LLM-generated answers and source citation display remain pending API configuration.
+PDF upload and ingestion through the UI are planned next.
+
+
+## 15. PDF Upload and Incremental Document Ingestion
+
+### Backend Implementation
+
+- Added POST `/ingest` endpoint in `src/api/main.py`.
+- Added PDF upload support using FastAPI UploadFile.
+- Added 10 MB upload size limit.
+- Added PDF extension and file-signature validation.
+- Added duplicate filename protection.
+- Added text extraction using PyPDF.
+- Added document chunking using RecursiveCharacterTextSplitter.
+- Added incremental FAISS indexing.
+- Preserved existing document embeddings and metadata.
+- Added structured ingestion response using Pydantic.
+
+### Frontend Implementation
+
+- Added PDF file uploader to Streamlit sidebar.
+- Added Upload and Index PDF button.
+- Added upload progress indicator.
+- Added successful ingestion details.
+- Added API error handling.
+
+### Validation Results
+
+- Non-PDF file rejection: Passed (HTTP 400).
+- Invalid PDF content rejection: Passed (HTTP 400).
+- Successful PDF ingestion: Passed (HTTP 200).
+- Multiple document indexing: Passed.
+- Original vectors preserved: Passed.
+- Metadata and FAISS count consistency: Passed.
+- Streamlit upload workflow: Passed.
+- Retrieval from uploaded NaviPathHR circular: Passed.
+- Retrieval from Junior Data Scientist JD: Passed.
+- Targeted JD retrieval ranked first: Passed.
+
+### Indexed Document Counts
+
+| Document | Chunks |
+|---|---:|
+| attention_is_all_you_need.pdf | 66 |
+| NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR | 12 |
+| Junior Data Scientist - JD | 2 |
+| Total | 80 |
+
+### Current Limitations
+
+- Scanned PDFs requiring OCR are not supported.
+- Duplicate filenames are rejected.
+- Uploaded files and FAISS index are stored locally.
+- Actual LLM answer generation still requires OpenAI API configuration.
+
+## 16. Automated PDF Ingestion API Tests
+
+#### Test Coverage
+
+Created `tests/test_ingestion_api.py` to validate the PDF ingestion endpoint.
+
+The automated tests cover:
+
+1. Successful PDF upload and indexing.
+2. Rejection of unsupported file extensions.
+3. Rejection of invalid PDF file content.
+4. Prevention of duplicate filename overwrites.
+5. Rejection of PDFs exceeding the 10 MB upload limit.
+6. Rejection of PDFs without extractable text.
+7. Cleanup of uploaded files when ingestion fails.
+
+### Testing Approach
+
+- Framework: pytest
+- API testing: FastAPI TestClient
+- Dependency isolation: pytest monkeypatch
+- Temporary file storage: pytest tmp_path
+- Vector indexing: mocked during endpoint tests
+
+### Validation Results
+
+- PDF ingestion tests: 6 passed.
+- Existing API tests: 6 passed.
+- Complete automated test suite: 12 passed.
+- Syntax validation: Passed.
+- Upload cleanup validation: Passed.
+
+### Outcome
+
+The PDF ingestion endpoint has automated tests for its primary success and validation scenarios. These tests do not modify the actual FAISS vector store.
+
+## 17. Retrieval Evaluation and Metrics
+
+### Evaluation Dataset
+
+Created `evaluation/retrieval_dataset.json`.
+
+- 6 evaluation questions.
+- 3 indexed PDF documents.
+- Expected source labels for each question.
+
+### Evaluation Implementation
+
+Created `evaluation/evaluate_retrieval.py`.
+
+Implemented metrics:
+
+- Hit Rate@K
+- Precision@K
+- Mean Reciprocal Rank (MRR)
+
+Configuration:
+
+- Embedding model: all-MiniLM-L6-v2
+- Vector database: FAISS
+- Retrieval parameter: TOP_K = 4
+
+### Evaluation Results
+
+| Metric | Result |
+|---|---:|
+| Questions evaluated | 6 |
+| Hit Rate@4 | 100% |
+| Precision@4 | 83.33% |
+| MRR | 1.00 |
+
+### Evaluation Report
+
+Automatically generated:
+
+`evaluation/retrieval_evaluation_results.json`
+
+The JSON report contains:
+
+- Evaluation timestamp.
+- Overall retrieval metrics.
+- Individual question results.
+- Expected source filenames.
+- Retrieved source filenames.
+
+### Current Limitations
+
+- Evaluation dataset is small.
+- Relevance is measured at document level.
+- Semantic answer correctness is not evaluated yet.
+- Results need validation on a larger and more diverse dataset.
+
+## 18. MLflow Experiment Tracking
+
+### Implementation
+
+Integrated MLflow 3.18.0 into the retrieval evaluation pipeline.
+
+- Configured local SQLite tracking backend.
+- Created experiment: `Production RAG Retrieval Evaluation`.
+- Logged evaluation parameters:
+  - top_k
+  - embedding_model
+  - evaluation_dataset
+- Logged retrieval performance metrics:
+  - Hit Rate@K
+  - Precision@K
+  - Mean Reciprocal Rank (MRR)
+- Saved evaluation dataset and results JSON as MLflow artifacts.
+
+### Experiment Results
+
+| Metric | Result |
+|---|---:|
+| Hit Rate@4 | 100% |
+| Precision@4 | 83.33% |
+| MRR | 1.00 |
+
+### Validation
+
+- SQLite database initialization: Passed.
+- Experiment creation: Passed.
+- Experiment run completed: FINISHED.
+- Metric logging: Passed.
+- Artifact logging: Passed.
+- MLflow dashboard access: Passed.
+- Experiment and run details visible in UI: Passed.
+
+### Tracking Configuration
+
+- MLflow version: 3.18.0
+- Backend: SQLite
+- Database: `mlflow.db`
+- Dashboard: `http://127.0.0.1:5000`
+
+### Git Configuration
+
+Local MLflow database files and generated artifacts are excluded from Git tracking.
+
+### Current Limitations
+
+- Experiment tracking is currently local.
+- No remote MLflow tracking server is configured.
+- Evaluation dataset contains only six questions.
+
+## 19. Automated Retrieval Evaluation Tests
+
+### Test Implementation
+
+Created `tests/test_retrieval_evaluation.py`.
+
+Implemented reusable metric calculation in `evaluation/evaluate_retrieval.py`.
+
+### Test Coverage
+
+1. Correct Hit Rate@K calculation.
+2. Correct Precision@K calculation.
+3. Correct Mean Reciprocal Rank calculation.
+4. Empty evaluation results validation.
+
+### Testing Framework
+
+- pytest
+- pytest.approx for floating-point comparisons
+- pytest.raises for exception validation
+
+### Validation Results
+
+| Test Category | Tests Passed |
+|---|---:|
+| API tests | 6 |
+| PDF ingestion tests | 6 |
+| Retrieval evaluation tests | 2 |
+| **Total** | **14/14** |
+
+### Overall Result
+
+- Complete automated test suite: 14 passed.
+- Retrieval metric calculations: Passed.
+- Empty evaluation validation: Passed.
+- Existing API and ingestion functionality: Passed.
+
+### Known Warning
+
+One SQLAlchemy deprecation warning originates from the installed MLflow dependency. It does not affect test execution.

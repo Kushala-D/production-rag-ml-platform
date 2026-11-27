@@ -1,0 +1,90 @@
+{
+    "evaluation_timestamp": "2026-11-24T18:44:49.401648",
+    "metrics": {
+        "total_questions": 6,
+        "top_k": 4,
+        "hit_rate_at_k": 1.0,
+        "precision_at_k": 0.8333333333333334,
+        "mean_reciprocal_rank": 1.0
+    },
+    "question_results": [
+        {
+            "question": "What is scaled dot-product attention?",
+            "expected_source": "attention_is_all_you_need.pdf",
+            "retrieved_sources": [
+                "attention_is_all_you_need.pdf",
+                "attention_is_all_you_need.pdf",
+                "attention_is_all_you_need.pdf",
+                "attention_is_all_you_need.pdf"
+            ],
+            "hit": 1,
+            "precision_at_k": 1.0,
+            "reciprocal_rank": 1.0
+        },
+        {
+            "question": "How does multi-head attention work in the Transformer architecture?",
+            "expected_source": "attention_is_all_you_need.pdf",
+            "retrieved_sources": [
+                "attention_is_all_you_need.pdf",
+                "attention_is_all_you_need.pdf",
+                "attention_is_all_you_need.pdf",
+                "attention_is_all_you_need.pdf"
+            ],
+            "hit": 1,
+            "precision_at_k": 1.0,
+            "reciprocal_rank": 1.0
+        },
+        {
+            "question": "What are the recruitment process stages and selection rounds?",
+            "expected_source": "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf",
+            "retrieved_sources": [
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf",
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf",
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf",
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf"
+            ],
+            "hit": 1,
+            "precision_at_k": 1.0,
+            "reciprocal_rank": 1.0
+        },
+        {
+            "question": "What assessments are included in the recruitment selection process?",
+            "expected_source": "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf",
+            "retrieved_sources": [
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf",
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf",
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf",
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf"
+            ],
+            "hit": 1,
+            "precision_at_k": 1.0,
+            "reciprocal_rank": 1.0
+        },
+        {
+            "question": "Which programming languages and machine learning frameworks are required for the Junior Data Scientist role?",
+            "expected_source": "Junior Data Scientist - JD .pdf",
+            "retrieved_sources": [
+                "Junior Data Scientist - JD .pdf",
+                "Junior Data Scientist - JD .pdf",
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf",
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf"
+            ],
+            "hit": 1,
+            "precision_at_k": 0.5,
+            "reciprocal_rank": 1.0
+        },
+        {
+            "question": "Which SQL and data visualization skills are mentioned in the Junior Data Scientist job description?",
+            "expected_source": "Junior Data Scientist - JD .pdf",
+            "retrieved_sources": [
+                "Junior Data Scientist - JD .pdf",
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf",
+                "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf",
+                "Junior Data Scientist - JD .pdf"
+            ],
+            "hit": 1,
+            "precision_at_k": 0.5,
+            "reciprocal_rank": 1.0
+        }
+    ]
+}

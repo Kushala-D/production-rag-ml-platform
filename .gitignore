@@ -1,0 +1,48 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+.mypy_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Data and generated files
+data/*
+!data/.gitkeep
+
+# Vector databases and indexes
+vector_store/
+chroma_db/
+faiss_index/
+
+# ML experiments and artifacts
+mlruns/
+mlartifacts/
+artifacts/
+*.pkl
+*.joblib
+*.pt
+*.pth
+
+# MLflow tracking database
+mlflow.db
+mlflow.db-*
+
+# Logs
+*.log
+logs/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,511 @@
+# Production-Ready RAG Platform with MLOps
+
+## Technical Documentation
+
+## 1. Project Overview
+
+This project aims to build a Retrieval-Augmented Generation (RAG) application that answers questions using information retrieved from technical PDF documents.
+
+The application will retrieve relevant document passages, provide them to a language model, and generate answers grounded in the retrieved information with source citations.
+
+## 2. What Is RAG?
+
+Retrieval-Augmented Generation combines two capabilities:
+
+- **Retrieval:** Finds relevant information from a document collection.
+- **Generation:** Uses a language model to generate an answer based on the retrieved information.
+
+Unlike a basic chatbot, a RAG application can use an external knowledge base and provide references to its source documents.
+
+## 3. Planned Architecture
+
+PDF Documents → Text Extraction → Text Chunking → Embedding Generation → FAISS Vector Store → Similarity Search → LLM → Answer with Citations
+
+## 4. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| PyPDF | PDF text extraction |
+| LangChain Text Splitters | Document chunking |
+| Sentence Transformers | Text embeddings |
+| FAISS | Vector similarity search |
+| FastAPI | Backend API |
+| Streamlit | User interface |
+| MLflow | Experiment tracking |
+| DVC | Data and pipeline versioning |
+| Docker | Application containerization |
+| Pytest | Automated testing |
+| AWS | Planned cloud deployment |
+
+## 5. Project Structure
+
+```text
+production-rag-ml-platform/
+│
+├── data/
+│   ├── documents/
+│   └── vector_store/
+│
+├── deployment/
+├── docs/
+├── evaluation/
+├── frontend/
+├── tests/
+│
+├── src/
+│   ├── ingestion/
+│   ├── retrieval/
+│   ├── generation/
+│   ├── api/
+│   └── utils/
+│
+├── .github/
+├── .env.example
+├── .gitignore
+├── requirements.txt
+└── README.md
+```
+
+## 6. Implemented Modules
+
+### 6.1 Configuration Management
+
+File: `src/utils/config.py`
+
+Responsibilities:
+- Load environment variables.
+- Configure application settings.
+- Define document and vector-store paths.
+- Configure chunk size, overlap, and retrieval count.
+
+### 6.2 Logging Utility
+
+File: `src/utils/logger.py`
+
+Responsibilities:
+- Configure application logging.
+- Record INFO and WARNING messages.
+- Include timestamps and module names.
+- Support debugging and monitoring.
+
+### 6.3 PDF Ingestion
+
+File: `src/ingestion/pdf_loader.py`
+
+Responsibilities:
+- Load PDF documents using PyPDF.
+- Extract text page by page.
+- Preserve source filename and page number.
+- Skip pages without extractable text.
+
+### 6.4 Text Chunking
+
+File: `src/ingestion/text_splitter.py`
+
+Responsibilities:
+- Split extracted text into smaller chunks.
+- Use recursive character-based splitting.
+- Preserve source and page metadata.
+- Add chunk identifiers.
+
+Current configuration:
+- Chunk size: 800 characters.
+- Chunk overlap: 150 characters.
+
+### 6.5 Embedding Generation
+
+**Module:** `src/retrieval/embeddings.py`
+
+**Model:** `sentence-transformers/all-MiniLM-L6-v2`
+
+The embedding module converts document chunks into numerical vector representations using Sentence Transformers.
+
+Implemented features:
+- Loads the embedding model lazily.
+- Reuses the loaded model to avoid repeated initialization.
+- Generates embeddings for multiple text chunks.
+- Converts embeddings into NumPy arrays.
+- Normalizes embeddings to unit length for similarity search.
+- Logs embedding generation details.
+
+**Validation results:**
+
+| Metric | Result |
+|---|---:|
+| Input chunks | 66 |
+| Embedding dimensions | 384 |
+| Output shape | (66, 384) |
+| Data type | float32 |
+| All values finite | True |
+| Vector norm | 1.0 |
+
+**Status:** Implemented and validated successfully.
+
+#### 6.6 FAISS Vector Store and Semantic Retrieval
+
+**Module:** `src/retrieval/vector_store.py`
+
+**Technology:** FAISS CPU
+
+The vector-store module provides persistent similarity search over document embeddings.
+
+Implemented features:
+- Creates a FAISS `IndexFlatIP` index.
+- Uses normalized embeddings for cosine-similarity search.
+- Saves the vector index and document metadata separately.
+- Loads persisted indexes for subsequent queries.
+- Retrieves the top-k most relevant chunks.
+- Preserves source filenames, page numbers, and chunk numbers.
+- Validates index and metadata consistency.
+
+**Storage:**
+- `data/vector_store/faiss.index`
+- `data/vector_store/metadata.json`
+
+**Current index statistics:**
+
+| Metric | Value |
+|---|---:|
+| Indexed chunks | 66 |
+| Embedding dimensions | 384 |
+| Index type | IndexFlatIP |
+| Default top-k | 4 |
+| Similarity metric | Cosine similarity |
+
+**Retrieval validation:**
+
+Two natural-language queries were tested:
+1. Self-attention and Transformer architecture.
+2. Scaled dot-product attention and its scaling factor.
+
+Both tests returned relevant passages with source page metadata.
+
+**Status:** Implemented and functionally validated. Broader retrieval evaluation remains planned.
+
+#### 6.7. Answer Generation
+
+**Module:** `src/generation/answer_generator.py`
+
+**Technology:** OpenAI Python SDK
+
+**Configured model:** `gpt-4.1-mini`
+
+The answer-generation module converts retrieved document context into natural-language answers using a configurable LLM provider.
+
+Implemented features:
+- Builds context from retrieved document chunks.
+- Includes source filenames and page numbers in context.
+- Uses instructions to restrict answers to supplied document context.
+- Requests source citations in generated answers.
+- Handles missing API credentials gracefully.
+- Returns a fallback response when no relevant chunks are available.
+- Returns answer text, source references, and model information.
+
+**Validation results:**
+
+| Test | Result |
+|---|---|
+| Module import | Passed |
+| Context construction | Passed |
+| Source metadata preservation | Passed |
+| Missing API-key handling | Passed |
+| Empty-context handling | Passed |
+| Actual LLM response | Pending |
+
+**Security:** API credentials are read from environment variables and must not be committed to source control.
+
+**Status:** Implemented and locally validated. Actual LLM response testing remains pending.
+
+### 6.8. Complete RAG Pipeline Integration
+
+**Module:** `src/rag_pipeline.py`
+
+The RAG pipeline integrates document retrieval and answer generation into a single question-answering workflow.
+
+**Main Function:** `ask_question(question, top_k=4)`
+
+**Execution Flow:**
+1. Validate the incoming question.
+2. Generate embeddings for the question.
+3. Retrieve the most relevant document chunks using FAISS.
+4. Construct context containing source and page metadata.
+5. Generate an answer using the configured LLM.
+6. Return the answer, source references, model information, and retrieval count.
+
+**Error Handling:**
+- Rejects empty questions.
+- Validates retrieval parameters.
+- Handles missing vector-store files.
+- Handles missing OpenAI API configuration.
+- Returns a fallback response when no document context is available.
+
+**Validation:**
+- Module import: Passed.
+- Empty-question validation: Passed.
+- Embedding generation: Passed.
+- FAISS retrieval: Passed.
+- Missing API key handling: Passed.
+- Actual LLM response generation: Pending API configuration.
+
+## 7. Initial Dataset
+
+Document: Attention Is All You Need
+
+Authors: Ashish Vaswani and collaborators.
+
+Year: 2017.
+
+Document type: Research paper.
+
+Initial ingestion results:
+- PDF pages extracted: 15.
+- Text chunks generated: 66.
+- Maximum chunk length: 800 characters.
+- Minimum chunk length: 167 characters.
+- Source and page metadata preserved.
+
+## 8. Planned Development Stages
+
+1. Complete embedding generation.
+2. Build FAISS vector indexing and persistence.
+3. Implement semantic similarity retrieval.
+4. Build the LLM generation component.
+5. Add source-grounded answers and citations.
+6. Develop the FastAPI backend.
+7. Build the Streamlit interface.
+8. Implement RAG evaluation.
+9. Add MLflow experiment tracking.
+10. Integrate DVC.
+11. Add automated testing.
+12. Containerize using Docker.
+13. Implement GitHub Actions CI/CD.
+14. Explore AWS deployment and monitoring.
+
+## 9. Design Considerations
+
+- Use lightweight embedding models suitable for CPU inference.
+- Keep hosted LLM integration optional.
+- Preserve document metadata for traceable citations.
+- Avoid exposing API keys or secrets.
+- Evaluate retrieval quality separately from answer quality.
+- Avoid claiming production deployment until it has actually been completed and tested.
+
+## 10. Development Status
+
+This document is maintained throughout development.
+
+Implemented and validated:
+- Project environment and dependencies.
+- Configuration management.
+- Logging utility.
+- PDF text extraction.
+- Text chunking.
+
+In progress:
+- Embedding generation.
+
+All other stages are planned and will be documented after implementation and testing.
+
+## 9. FastAPI Backend
+
+### Overview
+
+The project exposes its Retrieval-Augmented Generation functionality through a REST API built with FastAPI.
+
+### API Modules
+
+- `src/api/main.py`: FastAPI application and endpoints.
+- `src/api/schemas.py`: Pydantic request and response models.
+- `tests/test_api.py`: Automated API tests.
+
+### Available Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | API information |
+| GET | `/health` | Application health check |
+| POST | `/ask` | Submit a question to the RAG pipeline |
+| GET | `/docs` | Interactive Swagger documentation |
+| GET | `/redoc` | Alternative API documentation |
+
+### Request Validation
+
+The question endpoint validates:
+- Question length between 1 and 2000 characters.
+- Retrieval parameter `top_k` between 1 and 10.
+- Default retrieval count of 4.
+
+### Error Handling
+
+- 400: Invalid question.
+- 422: Request validation failure.
+- 503: LLM configuration unavailable.
+- 500: Unexpected application error.
+
+### Testing
+
+Framework: pytest and FastAPI TestClient.
+
+Validation results:
+- Root endpoint: Passed.
+- Health endpoint: Passed.
+- Empty question rejection: Passed.
+- Invalid top_k rejection: Passed.
+- Excessive top_k rejection: Passed.
+- Excessive question length rejection: Passed.
+
+Total: 6 automated tests passed.
+
+### Current Implementation Status
+
+The REST API and request validation are implemented and tested.
+
+Actual LLM answer generation has not yet been tested because no OpenAI API key is configured.
+
+## 10. Streamlit Frontend
+
+### Overview
+
+A web-based interface built with Streamlit allows users to interact with the RAG platform through a chat interface.
+
+### Frontend Module
+
+- `frontend/app.py`
+
+### Technologies
+
+- Streamlit: Web interface and chat functionality.
+- Requests: HTTP communication with FastAPI.
+- FastAPI: Backend question-answering service.
+
+### Implemented Features
+
+- Interactive chat interface.
+- Adjustable retrieval parameter (`top_k`).
+- Backend health-check functionality.
+- Question submission through REST API.
+- Answer display.
+- Source reference display.
+- Chat history using Streamlit session state.
+- API error handling and connection feedback.
+- PDF document upload through the Streamlit sidebar.
+- Incremental document indexing through the FastAPI ingestion endpoint.
+
+### Application URLs
+
+- FastAPI: `http://127.0.0.1:8000`
+- Streamlit: `http://localhost:8501`
+- Swagger UI: `http://127.0.0.1:8000/docs`
+
+### Validation
+
+- Python syntax validation: Passed.
+- Streamlit application launch: Passed.
+- Backend connectivity: Passed.
+- Health-check functionality: Passed.
+- Question submission: Passed.
+- Missing API key error handling: Passed.
+- PDF upload and indexing workflow: Passed.
+- Automated PDF ingestion tests: 6 passed.
+- Complete automated test suite: 12 passed.
+- Upload cleanup validation: Passed.
+
+### Current Limitations
+
+- Actual LLM answer generation requires OpenAI API configuration.
+- Source citation display requires a successful answer response.
+- PDF upload and ingestion through the frontend are planned next.
+
+## 11. FastAPI Endpoint Reference
+
+### GET /
+
+Returns basic application information and API status.
+
+### GET /health
+
+Checks whether the backend application is running.
+
+### POST /ask
+
+Accepts a natural-language question and retrieval parameter.
+
+Request example:
+
+{
+    "question": "What is scaled dot-product attention?",
+    "top_k": 4
+}
+
+Returns:
+- User question
+- Generated answer
+- Source references
+- LLM model information
+- Number of retrieved chunks
+
+Note: Answer generation requires a configured LLM API key.
+
+### POST /ingest
+
+Accepts a PDF document using multipart/form-data.
+
+Features:
+- PDF extension validation.
+- PDF signature validation.
+- 10 MB upload size limit.
+- Duplicate filename protection.
+- Text extraction and chunking.
+- Incremental FAISS indexing.
+
+Returns:
+- Uploaded filename.
+- Number of processed pages.
+- Number of added chunks.
+- Total indexed vectors.
+
+### API Documentation
+
+FastAPI Swagger UI:
+
+http://127.0.0.1:8000/docs
+
+## 12. Retrieval Evaluation
+
+### Evaluation Dataset
+
+File: `evaluation/retrieval_dataset.json`
+
+Contains six labeled questions covering three indexed PDF documents.
+
+### Evaluation Script
+
+File: `evaluation/evaluate_retrieval.py`
+
+The script retrieves the top four chunks for each question and calculates:
+
+- Hit Rate@4
+- Precision@4
+- Mean Reciprocal Rank (MRR)
+
+### Evaluation Results
+
+| Metric | Result |
+|---|---:|
+| Evaluation questions | 6 |
+| Hit Rate@4 | 100% |
+| Precision@4 | 83.33% |
+| MRR | 1.00 |
+
+### Evaluation Output
+
+File: `evaluation/retrieval_evaluation_results.json`
+
+The report stores evaluation metrics, timestamps, and individual question results.
+
+### Limitations
+
+- Small evaluation dataset.
+- Document-level relevance rather than chunk-level semantic relevance.
+- Answer generation quality is not yet evaluated.

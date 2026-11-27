@@ -1,0 +1,27 @@
+
+[
+  {
+    "question": "What is scaled dot-product attention?",
+    "expected_source": "attention_is_all_you_need.pdf"
+  },
+  {
+    "question": "How does multi-head attention work in the Transformer architecture?",
+    "expected_source": "attention_is_all_you_need.pdf"
+  },
+  {
+    "question": "What are the recruitment process stages and selection rounds?",
+    "expected_source": "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf"
+  },
+  {
+    "question": "What assessments are included in the recruitment selection process?",
+    "expected_source": "NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR_261104_142955.pdf"
+  },
+  {
+    "question": "Which programming languages and machine learning frameworks are required for the Junior Data Scientist role?",
+    "expected_source": "Junior Data Scientist - JD .pdf"
+  },
+  {
+    "question": "Which SQL and data visualization skills are mentioned in the Junior Data Scientist job description?",
+    "expected_source": "Junior Data Scientist - JD .pdf"
+  }
+]

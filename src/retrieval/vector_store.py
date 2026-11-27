@@ -1,0 +1,177 @@
+
+import json
+from pathlib import Path
+from typing import Dict, List
+
+import faiss
+import numpy as np
+
+from src.retrieval.embeddings import generate_embeddings
+from src.utils.config import TOP_K, VECTOR_STORE_PATH
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+INDEX_FILE = VECTOR_STORE_PATH / "faiss.index"
+METADATA_FILE = VECTOR_STORE_PATH / "metadata.json"
+
+
+def build_vector_store(chunks: List[Dict]) -> None:
+    """
+    Generate embeddings and save them in a FAISS index.
+    Store chunk metadata separately for source citations.
+    """
+
+    if not chunks:
+        raise ValueError("Cannot build a vector store from empty chunks.")
+
+    texts = [chunk["text"] for chunk in chunks]
+    embeddings = generate_embeddings(texts)
+
+    embeddings = np.asarray(embeddings, dtype=np.float32)
+
+    # Inner product on normalized vectors gives cosine similarity.
+    index = faiss.IndexFlatIP(embeddings.shape[1])
+    index.add(embeddings)
+
+    VECTOR_STORE_PATH.mkdir(parents=True, exist_ok=True)
+
+    faiss.write_index(index, str(INDEX_FILE))
+
+    with open(METADATA_FILE, "w", encoding="utf-8") as file:
+        json.dump(chunks, file, ensure_ascii=False, indent=2)
+
+    logger.info(
+        "FAISS vector store saved. Vectors: %d, Dimensions: %d",
+        index.ntotal,
+        index.d,
+    )
+
+
+def load_vector_store():
+    """
+    Load the saved FAISS index and its corresponding metadata.
+    """
+
+    if not INDEX_FILE.exists():
+        raise FileNotFoundError(
+            f"FAISS index not found: {INDEX_FILE}. Build it first."
+        )
+
+    if not METADATA_FILE.exists():
+        raise FileNotFoundError(
+            f"Vector metadata not found: {METADATA_FILE}."
+        )
+
+    index = faiss.read_index(str(INDEX_FILE))
+
+    with open(METADATA_FILE, "r", encoding="utf-8") as file:
+        metadata = json.load(file)
+
+    if index.ntotal != len(metadata):
+        raise ValueError(
+            "FAISS index and metadata counts do not match."
+        )
+
+    logger.info(
+        "Loaded FAISS index with %d vectors.",
+        index.ntotal,
+    )
+
+    return index, metadata
+
+
+def search_similar_chunks(
+    query: str,
+    top_k: int = TOP_K,
+) -> List[Dict]:
+    """
+    Retrieve the most relevant document chunks for a query.
+    """
+
+    if not query or not query.strip():
+        raise ValueError("Search query cannot be empty.")
+
+    if top_k < 1:
+        raise ValueError("top_k must be at least 1.")
+
+    index, metadata = load_vector_store()
+
+    query_embedding = generate_embeddings([query])
+    query_embedding = np.asarray(query_embedding, dtype=np.float32)
+
+    number_of_results = min(top_k, index.ntotal)
+
+    scores, indices = index.search(
+        query_embedding,
+        number_of_results,
+    )
+
+    results = []
+
+    for score, idx in zip(scores[0], indices[0]):
+        if idx == -1:
+            continue
+
+        results.append(
+            {
+                **metadata[int(idx)],
+                "score": float(score),
+            }
+        )
+
+    logger.info(
+        "Retrieved %d chunks for the query.",
+        len(results),
+    )
+
+    return results
+
+def add_documents_to_vector_store(chunks: List[Dict]) -> Dict:
+    """
+    Add new document chunks to the existing FAISS index
+    without removing previously indexed documents.
+    """
+
+    if not chunks:
+        raise ValueError("Cannot add empty chunks to the vector store.")
+
+    # Load the existing index and metadata.
+    index, metadata = load_vector_store()
+
+    # Extract text from the new chunks.
+    texts = [chunk["text"] for chunk in chunks]
+
+    # Generate embeddings for the new chunks.
+    embeddings = generate_embeddings(texts)
+    embeddings = np.asarray(embeddings, dtype=np.float32)
+
+    # Ensure the new embeddings match the existing index dimensions.
+    if embeddings.shape[1] != index.d:
+        raise ValueError(
+            "Embedding dimensions do not match the existing FAISS index."
+        )
+
+    # Add new vectors to the existing index.
+    index.add(embeddings)
+
+    # Append new metadata records.
+    metadata.extend(chunks)
+
+    # Save the updated index.
+    faiss.write_index(index, str(INDEX_FILE))
+
+    # Save the updated metadata.
+    with open(METADATA_FILE, "w", encoding="utf-8") as file:
+        json.dump(metadata, file, ensure_ascii=False, indent=2)
+
+    logger.info(
+        "Added %d chunks. Total vectors: %d",
+        len(chunks),
+        index.ntotal,
+    )
+
+    return {
+        "chunks_added": len(chunks),
+        "total_vectors": index.ntotal,
+    }
