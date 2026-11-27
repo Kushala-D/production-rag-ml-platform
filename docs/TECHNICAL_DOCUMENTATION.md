@@ -509,3 +509,43 @@ The report stores evaluation metrics, timestamps, and individual question result
 - Small evaluation dataset.
 - Document-level relevance rather than chunk-level semantic relevance.
 - Answer generation quality is not yet evaluated.
+
+## 13. Continuous Integration with GitHub Actions
+
+The project uses GitHub Actions to automate testing whenever code changes are pushed to the main branch or a pull request targets it.
+
+### Workflow Configuration
+
+Location: `.github/workflows/ci.yml`
+
+### Execution Pipeline
+
+1. Check out the repository.
+2. Configure Python 3.11.
+3. Upgrade pip.
+4. Install dependencies from `requirements.txt`.
+5. Execute automated tests using pytest.
+
+### Workflow Triggers
+
+- Push to `main`
+- Pull request targeting `main`
+- Manual workflow dispatch
+
+### CI Validation Results
+
+| Metric | Result |
+|---|---|
+| Environment | GitHub-hosted Ubuntu |
+| Python | 3.11 |
+| Tests passed | 14 |
+| Failures | 0 |
+| Warnings | 1 |
+| Execution time | 10.74 seconds |
+| Workflow status | Successful |
+
+### Outcome
+
+The CI pipeline verifies that the automated test suite passes in a clean GitHub-hosted environment. This helps detect regressions whenever project changes are submitted.
+
+**Scope:** Continuous Integration is implemented. Continuous Deployment is not yet configured.

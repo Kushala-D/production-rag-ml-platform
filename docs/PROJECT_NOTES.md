@@ -602,3 +602,34 @@ Implemented reusable metric calculation in `evaluation/evaluate_retrieval.py`.
 ### Known Warning
 
 One SQLAlchemy deprecation warning originates from the installed MLflow dependency. It does not affect test execution.
+
+## 20. GitHub Actions – Continuous Integration
+
+Implemented automated Continuous Integration (CI) using GitHub Actions.
+
+**Workflow file:** `.github/workflows/ci.yml`
+
+**Trigger events:**
+- Push to the `main` branch
+- Pull requests targeting the `main` branch
+- Manual execution using `workflow_dispatch`
+
+**CI execution steps:**
+1. Check out the repository.
+2. Set up Python 3.11.
+3. Upgrade pip.
+4. Install project dependencies from `requirements.txt`.
+5. Execute the complete automated test suite using pytest.
+
+**Validation results:**
+- Execution environment: GitHub-hosted Ubuntu runner
+- Python version: 3.11
+- Tests passed: 14
+- Test failures: 0
+- Warnings: 1
+- Execution time: 10.74 seconds
+- Workflow status: Successful
+
+**Outcome:** Automated testing is now integrated into the GitHub repository. Code changes pushed to the main branch trigger the workflow, helping identify regressions before further development.
+
+**Note:** This implementation provides Continuous Integration (CI). Automated deployment (CD) has not yet been configured.
