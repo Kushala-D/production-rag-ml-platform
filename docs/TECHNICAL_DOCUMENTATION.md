@@ -803,3 +803,82 @@ The Docker Compose deployment now includes:
 - Configurable health-check intervals, timeouts, retries, and start periods.
 
 **Outcome:** Both Docker services successfully passed their health checks. The local deployment now has improved startup coordination and service monitoring.
+
+### 14.16 End-to-End PDF Ingestion, Retrieval, and Persistence Validation
+
+#### PDF Upload and Ingestion
+
+Validated PDF upload through the Streamlit frontend using a temporary copy of the existing Transformer research paper.
+
+The backend successfully:
+- Saved the uploaded PDF.
+- Extracted text from all 15 pages.
+- Generated 66 text chunks.
+- Generated 384-dimensional embeddings.
+- Added the embeddings to the FAISS index.
+
+The ingestion API returned HTTP 200.
+
+#### Duplicate Upload Protection
+
+Uploading the same PDF again returned HTTP 409 Conflict, confirming that duplicate-file protection works as expected.
+
+#### Semantic Retrieval Validation
+
+Submitted the question:
+
+"What is the Transformer architecture?"
+
+Backend logs confirmed:
+- FAISS index loaded successfully.
+- Query embedding generated with shape (1, 384).
+- Four relevant chunks retrieved.
+- Retrieval pipeline completed successfully.
+
+**LLM limitation:** The `/ask` endpoint returned HTTP 503 during answer generation because `OPENAI_API_KEY` was not configured. This does not indicate a retrieval failure. Retrieval was successful, but generated answer quality could not be evaluated.
+
+#### Index Cleanup and Rebuilding
+
+Removed the temporary test document and rebuilt the FAISS index using only the three original PDFs.
+
+| Source document | Indexed chunks |
+|---|---:|
+| attention_is_all_you_need.pdf | 66 |
+| NAVIPATH HR INSTITUTIONAL RECRUITMENT CIRCULAR | 12 |
+| Junior Data Scientist JD | 2 |
+| **Total** | **80** |
+
+The document directory was checked to confirm that only the three original PDFs and `.gitkeep` remained.
+
+#### Docker Persistence Verification
+
+Verified the FAISS index and metadata from inside the running backend container:
+
+```cmd
+docker compose -f compose.yaml exec backend python -c "import json, faiss; index=faiss.read_index('/app/data/vector_store/faiss.index'); metadata=json.load(open('/app/data/vector_store/metadata.json',encoding='utf-8')); print('Docker FAISS vectors:',index.ntotal); print('Docker metadata records:',len(metadata))"
+```
+
+Observed output:
+
+```text
+Docker FAISS vectors: 80
+Docker metadata records: 80
+```
+
+This confirms that the Docker persistent data mount exposes the rebuilt index and metadata correctly.
+
+#### Validation Summary
+
+| Test | Result |
+|---|---|
+| Streamlit PDF upload | Passed |
+| PDF extraction and chunking | Passed |
+| Embedding generation | Passed |
+| FAISS index update | Passed |
+| Duplicate upload protection | Passed |
+| Semantic retrieval | Passed |
+| Temporary document cleanup | Passed |
+| Docker index persistence | Passed |
+| LLM answer generation | Not validated — API key not configured |
+
+**Outcome:** The end-to-end document ingestion, semantic retrieval, cleanup, and Docker persistence workflows were successfully validated. LLM answer generation remains dependent on configuring an OpenAI API key.
