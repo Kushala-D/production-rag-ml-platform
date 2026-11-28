@@ -633,3 +633,181 @@ Implemented automated Continuous Integration (CI) using GitHub Actions.
 **Outcome:** Automated testing is now integrated into the GitHub repository. Code changes pushed to the main branch trigger the workflow, helping identify regressions before further development.
 
 **Note:** This implementation provides Continuous Integration (CI). Automated deployment (CD) has not yet been configured.
+
+## 21. Docker Containerization and Deployment
+
+### Implementation
+
+Containerized the Production RAG Platform using Docker and Docker Compose.
+
+**Files created:**
+- `Dockerfile.backend`
+- `Dockerfile.frontend`
+- `compose.yaml`
+- `.dockerignore`
+- `requirements-backend.txt`
+- `requirements-frontend.txt`
+
+### Backend Container
+
+**Technology:**
+- Python 3.11 Slim
+- FastAPI
+- Uvicorn
+- Sentence Transformers
+- CPU-only PyTorch
+- FAISS
+
+**Configuration:**
+- Container name: `rag-backend`
+- Internal application port: 8000
+- Host port: 8000
+- Single Uvicorn worker
+- Hugging Face model cache stored in a persistent Docker volume.
+
+### Frontend Container
+
+**Technology:**
+- Python 3.11 Slim
+- Streamlit
+- Requests
+
+**Configuration:**
+- Container name: `rag-frontend`
+- Application port: 8501
+- Host port: 8501
+- Backend URL: `http://backend:8000`
+
+### Docker Compose Configuration
+
+Implemented two services:
+
+1. `backend` – FastAPI application.
+2. `frontend` – Streamlit application.
+
+Additional configuration:
+- Docker internal network for frontend-backend communication.
+- Host data directory mounted at `/app/data`.
+- Persistent Hugging Face cache volume.
+- Environment variables passed through Docker Compose.
+- Automatic container restart policy: `unless-stopped`.
+
+### Build and Deployment Commands
+
+Build backend image:
+
+```cmd
+docker compose -f compose.yaml build backend
+```
+
+Build frontend image:
+
+```cmd
+docker compose -f compose.yaml build frontend
+```
+
+Start backend:
+
+```cmd
+docker compose -f compose.yaml up -d backend
+```
+
+Start frontend:
+
+```cmd
+docker compose -f compose.yaml up -d frontend
+```
+
+Check container status:
+
+```cmd
+docker compose -f compose.yaml ps
+```
+
+View backend logs:
+
+```cmd
+docker compose -f compose.yaml logs --tail=80 backend
+```
+
+Check container resource usage:
+
+```cmd
+docker stats --no-stream
+```
+
+Restart services:
+
+```cmd
+docker compose -f compose.yaml restart
+```
+
+### Validation Results
+
+| Test | Result |
+|---|---|
+| Backend Docker image build | Passed |
+| Frontend Docker image build | Passed |
+| Backend container startup | Passed |
+| Frontend container startup | Passed |
+| FastAPI health endpoint | Passed |
+| Streamlit application launch | Passed |
+| Frontend-backend communication | Passed |
+| Existing FAISS index loading | Passed |
+| Embedding model loading | Passed |
+| Query embedding generation | Passed |
+| Retrieval of top 4 chunks | Passed |
+| Missing API-key error handling | Passed |
+| Container restart | Passed |
+| Post-restart health check | Passed |
+
+### Docker Retrieval Test
+
+Test question:
+
+`What is the Transformer architecture?`
+
+Observed results:
+- Existing FAISS index loaded successfully.
+- Total indexed vectors: 80.
+- Embedding model: `sentence-transformers/all-MiniLM-L6-v2`.
+- Embedding dimensions: 384.
+- Query embedding generated successfully.
+- Four relevant chunks retrieved.
+
+The API returned HTTP 503 during answer generation because the OpenAI API key was not configured.
+
+The frontend displayed the configuration error correctly.
+
+### Container Resource Usage
+
+Observed using `docker stats --no-stream`:
+
+| Metric | Backend | Frontend |
+|---|---:|---:|
+| Memory usage | 654.7 MiB | 69.41 MiB |
+| CPU usage | 0.23% | 0.76% |
+| Process count | 25 | 6 |
+
+Docker reported an available memory limit of approximately 1.816 GiB.
+
+### Application Access
+
+- FastAPI: `http://localhost:8000`
+- FastAPI health: `http://localhost:8000/health`
+- Streamlit: `http://localhost:8501`
+
+### Current Limitations
+
+- Actual LLM-generated responses have not been tested because an OpenAI API key is not configured.
+- Docker deployment is currently local.
+- Cloud deployment and automated deployment (CD) have not been implemented.
+- The Hugging Face model is downloaded into the persistent Docker cache on first use.
+
+### Overall Status
+
+Both frontend and backend Docker containers were successfully built and started.
+
+The application was verified through health checks, frontend-backend communication, embedding model loading, FAISS retrieval, error handling, resource monitoring, and container restart testing.
+
+**Status: Docker containerization and local deployment successfully implemented and validated.**

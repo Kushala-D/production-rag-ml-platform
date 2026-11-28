@@ -549,3 +549,164 @@ Location: `.github/workflows/ci.yml`
 The CI pipeline verifies that the automated test suite passes in a clean GitHub-hosted environment. This helps detect regressions whenever project changes are submitted.
 
 **Scope:** Continuous Integration is implemented. Continuous Deployment is not yet configured.
+
+## 14. Docker Containerization and Local Deployment
+
+### 14.1 Overview
+
+The RAG platform has been containerized using Docker to provide separate, reproducible environments for the backend API and frontend interface.
+
+Docker Compose is used to manage both services and their communication.
+
+### 14.2 Docker Configuration Files
+
+The following files were created:
+
+| File | Purpose |
+|---|---|
+| `Dockerfile.backend` | Builds the FastAPI backend image |
+| `Dockerfile.frontend` | Builds the Streamlit frontend image |
+| `compose.yaml` | Defines and manages application services |
+| `.dockerignore` | Excludes unnecessary files from Docker build context |
+| `requirements-backend.txt` | Backend-specific Python dependencies |
+| `requirements-frontend.txt` | Frontend-specific Python dependencies |
+
+Dependencies are separated to avoid installing unnecessary packages in each container.
+
+### 14.3 Container Architecture
+
+The application runs using two Docker services:
+
+**Backend – FastAPI**
+- Container name: `rag-backend`
+- Port: `8000`
+- Runs the FastAPI application using Uvicorn.
+- Uses one Uvicorn worker to limit memory consumption.
+- Loads the embedding model and FAISS vector store.
+- Handles document ingestion, retrieval, and answer generation requests.
+
+**Frontend – Streamlit**
+- Container name: `rag-frontend`
+- Port: `8501`
+- Provides the interactive chat interface.
+- Communicates with the backend through the internal Docker service address `http://backend:8000`.
+
+### 14.4 Persistent Storage and Configuration
+
+Docker Compose uses the following volume configurations:
+
+- **Application data:** The local `data/` directory is mounted into the backend container at `/app/data`.
+- **Embedding model cache:** A named Docker volume, `huggingface_cache`, stores downloaded Hugging Face model files.
+- **Environment configuration:** Application settings and optional LLM credentials are passed through environment variables.
+
+Sensitive credentials are not included in Docker images or committed to source control.
+
+### 14.5 Building and Running the Application
+
+Docker Compose is used to build and start the services.
+
+Build the images:
+
+```bash
+docker compose -f compose.yaml build
+```
+
+Start the backend:
+
+```bash
+docker compose -f compose.yaml up -d backend
+```
+
+Start the frontend:
+
+```bash
+docker compose -f compose.yaml up -d frontend
+```
+
+Check running containers:
+
+```bash
+docker compose -f compose.yaml ps
+```
+
+View application logs:
+
+```bash
+docker compose -f compose.yaml logs
+```
+
+Restart the services:
+
+```bash
+docker compose -f compose.yaml restart
+```
+
+### 14.6 Application URLs
+
+| Component | Local URL |
+|---|---|
+| FastAPI backend | `http://localhost:8000` |
+| Streamlit frontend | `http://localhost:8501` |
+| Swagger API documentation | `http://localhost:8000/docs` |
+| Backend health check | `http://localhost:8000/health` |
+
+### 14.7 Docker Deployment Validation
+
+The following validations were performed successfully:
+
+| Validation | Result |
+|---|---|
+| Docker Compose configuration | Passed |
+| Backend Docker image build | Passed |
+| Frontend Docker image build | Passed |
+| Backend container startup | Passed |
+| Frontend container startup | Passed |
+| Container status verification | Passed |
+| FastAPI health check | Passed |
+| Streamlit interface launch | Passed |
+| Frontend-to-backend communication | Passed |
+| FAISS index loading | Passed |
+| Embedding model loading | Passed |
+| Query embedding generation | Passed |
+| Top-4 document retrieval | Passed |
+| Service restart | Passed |
+| Health check after restart | Passed |
+
+### 14.8 Retrieval Test Results in Docker
+
+The containerized backend successfully loaded the existing FAISS index and embedding model.
+
+Observed results:
+
+| Metric | Result |
+|---|---:|
+| Indexed vectors | 80 |
+| Embedding dimensions | 384 |
+| Retrieved chunks per test query | 4 |
+| Embedding generation | Successful |
+| FAISS retrieval | Successful |
+
+The backend successfully processed a question about Transformer architecture and retrieved relevant document chunks.
+
+### 14.9 LLM Configuration Limitation
+
+The OpenAI API key has not been configured.
+
+When a question reaches the answer-generation stage, the backend returns HTTP 503 with the message:
+
+`OpenAI API key is not configured. Set OPENAI_API_KEY in your .env file.`
+
+This confirms that the missing-credential condition is handled as expected. Actual LLM response generation has not yet been validated.
+
+No paid LLM API requests were made during this testing.
+
+### 14.10 Resource Monitoring
+
+Docker container resource usage was checked using `docker stats`.
+
+Observed memory usage:
+
+| Container | Memory Usage |
+|---|---:|
+| `rag-frontend` | Approximately 69.41 MiB |
+| `rag-backend` | Approximately 

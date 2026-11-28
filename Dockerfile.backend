@@ -1,0 +1,31 @@
+
+FROM python:3.11-slim
+
+# Python and Hugging Face configuration
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PIP_NO_CACHE_DIR=1
+ENV HF_HOME=/app/.cache/huggingface
+ENV TRANSFORMERS_CACHE=/app/.cache/huggingface/transformers
+
+# Application working directory
+WORKDIR /app
+
+# Install CPU-only PyTorch to avoid unnecessary GPU dependencies
+RUN python -m pip install --no-cache-dir \
+    torch --index-url https://download.pytorch.org/whl/cpu
+
+# Install backend dependencies
+COPY requirements-backend.txt .
+
+RUN python -m pip install --upgrade pip && \
+    python -m pip install --no-cache-dir -r requirements-backend.txt
+
+# Copy application source code
+COPY src/ ./src/
+
+# FastAPI port
+EXPOSE 8000
+
+# Start FastAPI with a single worker
+CMD ["python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
