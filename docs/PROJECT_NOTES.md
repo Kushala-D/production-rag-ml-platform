@@ -811,3 +811,88 @@ Both frontend and backend Docker containers were successfully built and started.
 The application was verified through health checks, frontend-backend communication, embedding model loading, FAISS retrieval, error handling, resource monitoring, and container restart testing.
 
 **Status: Docker containerization and local deployment successfully implemented and validated.**
+
+## 22. Docker Health Checks and Service Readiness
+
+### 22.1 Objective
+
+Docker health checks were implemented to monitor the operational status of the backend and frontend containers.
+
+Previously, Docker Compose used a basic `depends_on` configuration, which controlled startup order but did not wait for the backend application to become healthy.
+
+The configuration was improved to support health-based service dependencies.
+
+### 22.2 Backend Health Check
+
+A health check was added to the backend service in `compose.yaml`.
+
+Configuration:
+- Endpoint: `http://localhost:8000/health`
+- Interval: 30 seconds
+- Timeout: 10 seconds
+- Retries: 3
+- Start period: 60 seconds
+
+Docker executes a Python HTTP request to verify that the FastAPI health endpoint responds successfully.
+
+### 22.3 Frontend Health Check
+
+A health check was added to the Streamlit frontend.
+
+Configuration:
+- Endpoint: `http://localhost:8501/_stcore/health`
+- Interval: 30 seconds
+- Timeout: 10 seconds
+- Retries: 3
+- Start period: 20 seconds
+
+The frontend container is considered healthy when the Streamlit health endpoint responds successfully.
+
+### 22.4 Service Dependency Management
+
+The frontend service dependency was updated using:
+
+```yaml
+depends_on:
+  backend:
+    condition: service_healthy
+```
+
+This ensures that Docker Compose waits for the backend health check to pass before starting the frontend service.
+
+### 22.5 Validation and Testing
+
+The updated Docker Compose configuration was validated successfully using:
+
+```cmd
+docker compose -f compose.yaml config
+```
+
+The services were recreated using:
+
+```cmd
+docker compose -f compose.yaml up -d
+```
+
+Container health status was verified using:
+
+```cmd
+docker compose -f compose.yaml ps
+```
+
+Observed results:
+
+| Component | Result |
+|---|---|
+| Backend container | Up (healthy) |
+| Frontend container | Up (healthy) |
+| Backend health endpoint | Successful |
+| Frontend health endpoint | Successful |
+| Backend readiness dependency | Validated |
+
+Backend endpoint test:
+
+```cmd
+curl http://localhost:8000/health
+```
+

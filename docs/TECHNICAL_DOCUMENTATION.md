@@ -710,3 +710,96 @@ Observed memory usage:
 |---|---:|
 | `rag-frontend` | Approximately 69.41 MiB |
 | `rag-backend` | Approximately 
+
+### 14.12 Docker Health Checks
+
+Docker health checks were implemented for both backend and frontend services to monitor application-level availability.
+
+**Backend health check**
+
+- Endpoint: `http://localhost:8000/health`
+- Interval: 30 seconds
+- Timeout: 10 seconds
+- Retries: 3
+- Start period: 60 seconds
+
+The backend health check uses Python's `urllib.request` module to send an HTTP request to the FastAPI health endpoint.
+
+**Frontend health check**
+
+- Endpoint: `http://localhost:8501/_stcore/health`
+- Interval: 30 seconds
+- Timeout: 10 seconds
+- Retries: 3
+- Start period: 20 seconds
+
+The frontend health check verifies that the Streamlit application is responding.
+
+### 14.13 Health-Based Service Dependency
+
+The frontend service configuration was updated to use:
+
+```yaml
+depends_on:
+  backend:
+    condition: service_healthy
+```
+
+This ensures that the frontend starts only after Docker reports the backend as healthy.
+
+This is more reliable than basic startup ordering because a running container does not necessarily mean its application is ready to accept requests.
+
+### 14.14 Health Check Validation
+
+The updated Compose configuration was validated using:
+
+```cmd
+docker compose -f compose.yaml config
+```
+
+Services were recreated using:
+
+```cmd
+docker compose -f compose.yaml up -d
+```
+
+Container status was checked using:
+
+```cmd
+docker compose -f compose.yaml ps
+```
+
+Observed results:
+
+| Validation | Result |
+|---|---|
+| Backend container health | Healthy |
+| Frontend container health | Healthy |
+| Backend HTTP health endpoint | Passed |
+| Frontend HTTP health endpoint | Passed |
+| Backend readiness dependency | Passed |
+
+Backend health response:
+
+```json
+{"status":"healthy","application":"Production RAG Platform"}
+```
+
+Frontend health response:
+
+```text
+ok
+```
+
+Both containers remained healthy during subsequent status verification.
+
+### 14.15 Deployment Reliability Improvement
+
+The Docker Compose deployment now includes:
+
+- Application-level health monitoring.
+- Separate health checks for backend and frontend.
+- Backend readiness-based frontend startup.
+- Configurable health-check intervals, timeouts, retries, and start periods.
+
+**Outcome:** Both Docker services successfully passed their health checks. The local deployment now has improved startup coordination and service monitoring.
