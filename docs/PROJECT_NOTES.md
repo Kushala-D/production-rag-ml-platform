@@ -1008,3 +1008,25 @@ Validation results:
 - Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
 
 
+### API integration tests
+
+Expanded `tests/test_api.py` with four additional API integration tests for the `/ask` endpoint.
+
+The tests use FastAPI's TestClient and mock the RAG pipeline to validate API behavior without requiring an active LLM provider or external API key.
+
+New test coverage:
+
+- Successful question answering (HTTP 200).
+- Invalid question processing (HTTP 400).
+- Missing LLM configuration (HTTP 503).
+- Unexpected server errors (HTTP 500).
+
+Validation results:
+
+- API tests: 10 passed.
+- Complete test suite: 25 passed.
+- Failures: 0.
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
+
+
+

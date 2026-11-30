@@ -916,3 +916,28 @@ Tests run in isolated Python subprocesses to prevent environment-variable contam
 - Existing tests: 14 passed
 - Failures: 0
 - Warnings: 1 existing MLflow SQLAlchemy deprecation warning
+
+
+### API integration test coverage
+
+Automated API tests are maintained in `tests/test_api.py`.
+
+The test suite uses FastAPI's `TestClient` to validate endpoint behavior.
+
+Four additional integration tests cover the `/ask` endpoint:
+
+- Successful question answering returns HTTP 200.
+- Invalid question processing returns HTTP 400.
+- Missing LLM configuration returns HTTP 503.
+- Unexpected internal errors return HTTP 500.
+
+The RAG pipeline is mocked during these tests, allowing API behavior to be validated independently of external LLM services.
+
+**Latest validation results:**
+
+- Total tests: 25 passed
+- API tests: 10 passed
+- Configuration tests: 7 passed
+- Failures: 0
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning
+
