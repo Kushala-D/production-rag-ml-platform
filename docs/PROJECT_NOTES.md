@@ -973,3 +973,38 @@ This confirmed that the rebuilt FAISS index and metadata were accessible inside 
 
 **Overall outcome:** End-to-end PDF ingestion, semantic retrieval, cleanup, and Docker data persistence were validated. LLM answer generation remains dependent on configuring an OpenAI API key.
 
+
+## Configuration Validation and Automated Testing
+
+### Configuration hardening
+
+The application configuration module (`src/utils/config.py`) includes startup validation for environment variables.
+
+Validated settings:
+
+- `APP_ENV`: supports development, testing, and production.
+- `LOG_LEVEL`: validates against Python's supported logging levels.
+- `LLM_PROVIDER`: currently supports OpenAI.
+- `CHUNK_SIZE`: must be a positive integer.
+- `CHUNK_OVERLAP`: must be a non-negative integer smaller than `CHUNK_SIZE`.
+- `TOP_K`: must be a positive integer.
+
+Invalid configuration values raise descriptive `ValueError` exceptions during application startup.
+
+The OpenAI API key remains optional during startup. Answer generation reports a configuration error when an API key is required but unavailable.
+
+### Automated configuration tests
+
+Added `tests/test_config.py` with seven parameterized validation cases.
+
+The tests use isolated Python subprocesses to prevent environment-variable overrides from affecting other tests.
+
+Validation results:
+
+- Configuration tests: 7 passed.
+- Existing project tests: 14 passed.
+- Complete test suite: 21 passed.
+- Failures: 0.
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
+
+

@@ -882,3 +882,37 @@ This confirms that the Docker persistent data mount exposes the rebuilt index an
 | LLM answer generation | Not validated — API key not configured |
 
 **Outcome:** The end-to-end document ingestion, semantic retrieval, cleanup, and Docker persistence workflows were successfully validated. LLM answer generation remains dependent on configuring an OpenAI API key.
+
+
+## 14.17 Configuration Validation and Error Handling
+
+The application validates configuration values during startup through `src/utils/config.py`.
+
+Validation includes:
+
+- Application environment (`APP_ENV`)
+- Logging level (`LOG_LEVEL`)
+- Supported LLM provider (`LLM_PROVIDER`)
+- Integer validation for `CHUNK_SIZE`, `CHUNK_OVERLAP`, and `TOP_K`
+- Chunk overlap must be smaller than chunk size
+- Positive minimum values for chunk size and retrieval count
+
+Invalid configuration values raise descriptive `ValueError` exceptions, preventing the application from starting with invalid settings.
+
+The OpenAI API key is optional during application startup. If answer generation requires an API key that has not been configured, the application reports the configuration error rather than silently failing.
+
+### Configuration test coverage
+
+Automated tests are maintained in `tests/test_config.py`.
+
+Seven parameterized test cases verify that invalid configuration values are rejected.
+
+Tests run in isolated Python subprocesses to prevent environment-variable contamination.
+
+**Latest validation results:**
+
+- Total tests: 21 passed
+- Configuration tests: 7 passed
+- Existing tests: 14 passed
+- Failures: 0
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning
