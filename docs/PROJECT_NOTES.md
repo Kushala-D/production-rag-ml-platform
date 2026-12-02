@@ -1116,4 +1116,42 @@ Fourteen tests cover:
 - Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
 
 
+### Document ingestion unit tests
+
+Added two test modules to validate PDF extraction and document text splitting.
+
+**PDF loader tests — `tests/test_pdf_loader.py`**
+
+Six tests cover:
+
+- Missing PDF file validation.
+- Unsupported file extension validation.
+- Page-by-page PDF text extraction.
+- Source filename and page metadata preservation.
+- Skipping blank pages and pages without extractable text.
+- Uppercase PDF extension support.
+
+The PDF reader is mocked to provide predictable test inputs without requiring external PDF documents.
+
+**Text splitter tests — `tests/test_text_splitter.py`**
+
+Seven tests cover:
+
+- Empty document input handling.
+- Text chunk creation.
+- Source and page metadata preservation.
+- Configured chunk size and overlap settings.
+- Metadata preservation across multiple pages.
+- Independent chunk numbering for each page.
+- Missing text field validation.
+
+**Latest validation results:**
+
+- PDF loader tests: 6 passed.
+- Text splitter tests: 7 passed.
+- Complete test suite: 67 passed.
+- Failures: 0.
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
+
+
 

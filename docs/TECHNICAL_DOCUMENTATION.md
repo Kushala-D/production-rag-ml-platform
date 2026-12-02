@@ -1039,3 +1039,44 @@ Tests use temporary directories and mocked embedding generation to avoid modifyi
 - Failures: 0.
 - Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
 
+
+### Document ingestion unit test coverage
+
+Automated ingestion tests are maintained in:
+
+- `tests/test_pdf_loader.py`
+- `tests/test_text_splitter.py`
+
+**PDF loader coverage**
+
+Six tests validate:
+
+- File existence and PDF extension validation.
+- Page-by-page text extraction using a mocked PDF reader.
+- Removal of leading and trailing whitespace.
+- Skipping blank pages and pages without extractable text.
+- Correct source filename and page metadata.
+- Support for uppercase `.PDF` extensions.
+
+**Text splitter coverage**
+
+Seven tests validate:
+
+- Empty document handling.
+- Text chunk generation.
+- Source and page metadata preservation.
+- Configured chunk size and overlap.
+- Processing multiple document pages.
+- Independent chunk numbering for each page.
+- Missing text field handling.
+
+The tests use mocked PDF readers and splitters where appropriate, keeping the test suite independent of external documents and production data.
+
+**Latest validation results:**
+
+- PDF loader tests: 6 passed.
+- Text splitter tests: 7 passed.
+- Complete test suite: 67 passed.
+- Failures: 0.
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
+
