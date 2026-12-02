@@ -1029,4 +1029,29 @@ Validation results:
 - Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
 
 
+### RAG pipeline integration tests
+
+Added `tests/test_rag_pipeline.py` with six tests covering the complete RAG orchestration workflow.
+
+The tests mock retrieval and answer-generation dependencies to validate pipeline behavior independently of FAISS and external LLM services.
+
+Test coverage:
+
+- Empty question validation.
+- Whitespace-only question validation.
+- Successful retrieval and answer generation.
+- `top_k` parameter forwarding.
+- Retrieval error propagation.
+- Answer-generation error propagation.
+
+Validation results:
+
+- RAG pipeline tests: 6 passed.
+- API tests: 10 passed.
+- Complete test suite: 31 passed.
+- Failures: 0.
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
+
+
+
 

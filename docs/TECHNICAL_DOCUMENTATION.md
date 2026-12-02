@@ -941,3 +941,28 @@ The RAG pipeline is mocked during these tests, allowing API behavior to be valid
 - Failures: 0
 - Warnings: 1 existing MLflow SQLAlchemy deprecation warning
 
+
+### RAG pipeline integration test coverage
+
+Automated RAG pipeline tests are maintained in `tests/test_rag_pipeline.py`.
+
+The test suite validates the orchestration logic independently of external retrieval and LLM services by mocking the underlying dependencies.
+
+Six test cases cover:
+
+- Empty and whitespace-only question validation.
+- Successful retrieval and answer generation.
+- Correct forwarding of the `top_k` parameter.
+- Retrieval error propagation.
+- Answer-generation error propagation.
+
+These tests verify that the RAG pipeline correctly coordinates document retrieval and answer generation while handling failures.
+
+**Latest validation results:**
+
+- Total tests: 31 passed
+- RAG pipeline tests: 6 passed
+- API tests: 10 passed
+- Configuration tests: 7 passed
+- Failures: 0
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning
