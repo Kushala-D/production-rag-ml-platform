@@ -966,3 +966,32 @@ These tests verify that the RAG pipeline correctly coordinates document retrieva
 - Configuration tests: 7 passed
 - Failures: 0
 - Warnings: 1 existing MLflow SQLAlchemy deprecation warning
+
+
+### Answer generator unit test coverage
+
+Automated answer generator tests are maintained in `tests/test_answer_generator.py`.
+
+The test suite validates context preparation and answer generation independently of external OpenAI services.
+
+Six test cases cover:
+
+- Context construction with source and page metadata.
+- Fallback response when retrieval returns no chunks.
+- Missing OpenAI API key handling.
+- Unsupported LLM provider validation.
+- Empty question validation.
+- Successful mocked OpenAI response and source-reference deduplication.
+
+The OpenAI client is mocked to avoid external API calls and ensure repeatable test execution.
+
+**Latest validation results:**
+
+- Total tests: 37 passed
+- Answer generator tests: 6 passed
+- RAG pipeline tests: 6 passed
+- API tests: 10 passed
+- Configuration tests: 7 passed
+- Failures: 0
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning
+

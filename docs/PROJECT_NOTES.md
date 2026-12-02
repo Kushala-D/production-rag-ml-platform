@@ -1053,5 +1053,28 @@ Validation results:
 - Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
 
 
+### Answer generator unit tests
+
+Added `tests/test_answer_generator.py` with six unit tests covering answer generation and context preparation.
+
+The tests use a mocked OpenAI client to validate answer-generation behavior without making external API calls or requiring an active API key.
+
+Test coverage:
+
+- Context construction with source and page metadata.
+- Empty retrieval fallback response.
+- Missing OpenAI API key handling.
+- Unsupported LLM provider validation.
+- Empty question validation.
+- Successful mocked answer generation and source-reference deduplication.
+
+Validation results:
+
+- Answer generator tests: 6 passed.
+- RAG pipeline tests: 6 passed.
+- API tests: 10 passed.
+- Complete test suite: 37 passed.
+- Failures: 0.
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
 
 
