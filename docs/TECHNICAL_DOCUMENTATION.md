@@ -1080,3 +1080,43 @@ The tests use mocked PDF readers and splitters where appropriate, keeping the te
 - Failures: 0.
 - Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
 
+### End-to-end RAG workflow integration test
+
+An end-to-end integration test is maintained in `tests/test_rag_workflow_integration.py`.
+
+The test validates the workflow from PDF loading through document processing, FAISS indexing, similarity retrieval, and RAG pipeline execution.
+
+**Workflow coverage**
+
+1. PDF loading using the PDF loader with a mocked PDF reader.
+2. Text splitting using the real RecursiveCharacterTextSplitter implementation.
+3. Deterministic embedding generation using mocked NumPy vectors.
+4. FAISS index creation and persistence.
+5. FAISS index loading and similarity-based retrieval.
+6. RAG pipeline execution using the real orchestration logic.
+7. Mocked answer generation to avoid external LLM dependencies.
+8. Source filename and page metadata verification.
+
+**Testing approach**
+
+- Framework: pytest
+- Test isolation: pytest `tmp_path`
+- Dependency replacement: pytest `monkeypatch`
+- Text splitting: Real implementation
+- Vector storage and retrieval: Real FAISS implementation
+- Embeddings: Mocked
+- LLM answer generation: Mocked
+
+The test uses a temporary vector-store directory to avoid modifying the project's actual FAISS index.
+
+**Latest validation results**
+
+- End-to-end integration test: 1 passed.
+- Complete automated test suite: 68 passed.
+- Failures: 0.
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
+- Execution time: 128.32 seconds.
+
+**Outcome**
+
+The integration test validates the coordination of the document ingestion, text splitting, vector indexing, similarity retrieval, and RAG orchestration components. Actual embedding-model execution and live LLM response generation are not covered by this test.
