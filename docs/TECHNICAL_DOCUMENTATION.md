@@ -995,3 +995,47 @@ The OpenAI client is mocked to avoid external API calls and ensure repeatable te
 - Failures: 0
 - Warnings: 1 existing MLflow SQLAlchemy deprecation warning
 
+
+### Retrieval module unit test coverage
+
+Automated retrieval tests are maintained in:
+
+- `tests/test_embeddings.py`
+- `tests/test_vector_store.py`
+
+**Embedding module coverage**
+
+Three tests validate:
+
+- Lazy initialization and caching of the SentenceTransformer model.
+- Rejection of empty text input.
+- Embedding generation with NumPy output and normalized vectors.
+
+The SentenceTransformer model is mocked to avoid downloading external model weights during testing.
+
+**Vector store module coverage**
+
+Fourteen tests validate:
+
+- Empty chunk validation.
+- FAISS index creation and persistence.
+- Metadata serialization and loading.
+- Missing index and metadata error handling.
+- FAISS index and metadata count consistency.
+- Empty query and invalid `top_k` validation.
+- Similarity search and result ranking.
+- Limiting search results to the available vectors.
+- Incremental document addition.
+- Embedding dimension mismatch handling.
+- Preservation of previously indexed metadata.
+
+Tests use temporary directories and mocked embedding generation to avoid modifying the production vector store.
+
+**Latest validation results:**
+
+- Embedding tests: 3 passed.
+- Vector store tests: 14 passed.
+- Complete test suite: 54 passed.
+- Failures: 0.
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
+

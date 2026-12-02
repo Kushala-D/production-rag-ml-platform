@@ -1078,3 +1078,42 @@ Validation results:
 - Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
 
 
+### Retrieval module unit tests
+
+Added two test modules to validate embedding generation and FAISS vector-store operations.
+
+**Embedding tests — `tests/test_embeddings.py`**
+
+Three tests cover:
+
+- Embedding model initialization and caching.
+- Empty text list validation.
+- NumPy embedding generation with normalized vectors.
+
+**Vector store tests — `tests/test_vector_store.py`**
+
+Fourteen tests cover:
+
+- Empty chunk validation.
+- FAISS index creation and persistence.
+- Metadata storage and loading.
+- Missing index and metadata handling.
+- Index and metadata count mismatch validation.
+- Similarity search query validation.
+- Invalid `top_k` handling.
+- Ranked similarity search results.
+- Limiting results to available vectors.
+- Adding new documents to an existing index.
+- Embedding dimension mismatch validation.
+- Preserving existing document metadata.
+
+**Latest validation results:**
+
+- Embedding tests: 3 passed.
+- Vector store tests: 14 passed.
+- Complete test suite: 54 passed.
+- Failures: 0.
+- Warnings: 1 existing MLflow SQLAlchemy deprecation warning.
+
+
+
