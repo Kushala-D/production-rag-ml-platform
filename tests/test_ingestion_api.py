@@ -3,6 +3,9 @@ from fastapi.testclient import TestClient
 
 from src.api.main import app
 import src.api.main as api_module
+import asyncio
+from io import BytesIO
+from starlette.datastructures import UploadFile
 
 
 client = TestClient(app)
@@ -207,3 +210,231 @@ def test_pdf_without_extractable_text_rejected(
     )
 
     assert not (tmp_path / "empty.pdf").exists()
+
+
+def test_pdf_without_generated_chunks_rejected(
+    tmp_path,
+    monkeypatch,
+):
+    """Test rejection when PDF text produces no chunks."""
+
+    monkeypatch.setattr(
+        api_module,
+        "DOCUMENTS_PATH",
+        tmp_path,
+    )
+
+    monkeypatch.setattr(
+        api_module,
+        "load_pdf",
+        lambda path: [
+            {
+                "text": "Sample PDF content.",
+                "metadata": {
+                    "source": path.name,
+                    "page": 1,
+                },
+            }
+        ],
+    )
+
+    monkeypatch.setattr(
+        api_module,
+        "split_documents",
+        lambda documents: [],
+    )
+
+    response = client.post(
+        "/ingest",
+        files={
+            "file": (
+                "no_chunks.pdf",
+                b"%PDF-1.4 sample content",
+                "application/pdf",
+            )
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == (
+        "No text chunks could be generated from the PDF."
+    )
+
+    assert not (tmp_path / "no_chunks.pdf").exists()
+
+def test_missing_filename_rejected():
+    """Test rejection of an uploaded file without a filename."""
+
+    upload = UploadFile(
+        filename="",
+        file=BytesIO(b"%PDF-1.4 sample content"),
+    )
+
+    from fastapi import HTTPException
+
+    try:
+        asyncio.run(api_module.ingest_pdf(upload))
+        assert False, "Expected HTTPException was not raised."
+    except HTTPException as error:
+        assert error.status_code == 400
+        assert error.detail == "A filename is required."
+
+
+def test_splitter_value_error_cleans_up_uploaded_file(
+    tmp_path,
+    monkeypatch,
+):
+    """Test file cleanup when text splitting raises ValueError."""
+
+    monkeypatch.setattr(
+        api_module,
+        "DOCUMENTS_PATH",
+        tmp_path,
+    )
+
+    monkeypatch.setattr(
+        api_module,
+        "load_pdf",
+        lambda path: [{"text": "Sample content."}],
+    )
+
+    def raise_value_error(documents):
+        raise ValueError("Text splitting failed.")
+
+    monkeypatch.setattr(
+        api_module,
+        "split_documents",
+        raise_value_error,
+    )
+
+    response = client.post(
+        "/ingest",
+        files={
+            "file": (
+                "split_error.pdf",
+                b"%PDF-1.4 sample content",
+                "application/pdf",
+            )
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Text splitting failed."
+
+    assert not (tmp_path / "split_error.pdf").exists()
+
+
+def test_unexpected_ingestion_error_cleans_up_uploaded_file(
+    tmp_path,
+    monkeypatch,
+):
+    """Test cleanup when vector-store indexing fails unexpectedly."""
+
+    monkeypatch.setattr(
+        api_module,
+        "DOCUMENTS_PATH",
+        tmp_path,
+    )
+
+    monkeypatch.setattr(
+        api_module,
+        "load_pdf",
+        lambda path: [{"text": "Sample content."}],
+    )
+
+    monkeypatch.setattr(
+        api_module,
+        "split_documents",
+        lambda documents: [{"text": "Sample chunk."}],
+    )
+
+    def raise_exception(chunks):
+        raise Exception("Unexpected indexing failure.")
+
+    monkeypatch.setattr(
+        api_module,
+        "add_documents_to_vector_store",
+        raise_exception,
+    )
+
+    response = client.post(
+        "/ingest",
+        files={
+            "file": (
+                "index_error.pdf",
+                b"%PDF-1.4 sample content",
+                "application/pdf",
+            )
+        },
+    )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == (
+        "An unexpected error occurred during PDF ingestion."
+    )
+
+    assert not (tmp_path / "index_error.pdf").exists()
+
+
+def test_value_error_before_file_save(
+    monkeypatch,
+):
+    """Test ValueError handling when PDF saving has not started."""
+
+    class FailingDocumentsPath:
+        def mkdir(self, *args, **kwargs):
+            raise ValueError("Directory creation failed.")
+
+    monkeypatch.setattr(
+        api_module,
+        "DOCUMENTS_PATH",
+        FailingDocumentsPath(),
+    )
+
+    response = client.post(
+        "/ingest",
+        files={
+            "file": (
+                "sample.pdf",
+                b"%PDF-1.4 sample content",
+                "application/pdf",
+            )
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "Directory creation failed."
+    )
+
+
+def test_unexpected_error_before_file_save(
+    monkeypatch,
+):
+    """Test unexpected error handling before PDF saving."""
+
+    class FailingDocumentsPath:
+        def mkdir(self, *args, **kwargs):
+            raise RuntimeError("Directory creation failed unexpectedly.")
+
+    monkeypatch.setattr(
+        api_module,
+        "DOCUMENTS_PATH",
+        FailingDocumentsPath(),
+    )
+
+    response = client.post(
+        "/ingest",
+        files={
+            "file": (
+                "sample.pdf",
+                b"%PDF-1.4 sample content",
+                "application/pdf",
+            )
+        },
+    )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == (
+        "An unexpected error occurred during PDF ingestion."
+    )

@@ -62,6 +62,16 @@ def run_config_import(env_overrides):
             "0",
             "TOP_K must be >= 1.",
         ),
+                (
+            "CHUNK_SIZE",
+            "abc",
+            "CHUNK_SIZE must be an integer.",
+        ),
+        (
+            "CHUNK_OVERLAP",
+            "-1",
+            "CHUNK_OVERLAP must be >= 0.",
+        ),
     ],
 )
 def test_invalid_configuration_is_rejected(

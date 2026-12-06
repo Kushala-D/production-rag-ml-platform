@@ -247,3 +247,11 @@ def test_successful_answer_generation_and_source_deduplication(
     assert "attention.pdf" in (
         captured["messages"][1]["content"]
     )
+
+
+def test_build_context_with_empty_chunks():
+    """Test context construction when no chunks are provided."""
+
+    context = generator_module.build_context([])
+
+    assert context == ""

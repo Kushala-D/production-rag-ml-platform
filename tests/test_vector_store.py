@@ -324,3 +324,57 @@ def test_add_documents_preserves_existing_metadata(
 
     assert metadata[:2] == original_chunks
     assert metadata[2] == new_chunk
+
+
+def test_search_similar_chunks_skips_invalid_faiss_indices(
+    monkeypatch,
+):
+    """Test that invalid FAISS indices are skipped."""
+
+    class MockIndex:
+        ntotal = 1
+
+        def search(self, query_embedding, number_of_results):
+            scores = np.array(
+                [[0.95, 0.0]],
+                dtype=np.float32,
+            )
+
+            indices = np.array(
+                [[0, -1]],
+                dtype=np.int64,
+            )
+
+            return scores, indices
+
+    metadata = [
+        {
+            "text": "Machine learning content.",
+            "source": "ml.pdf",
+            "page": 1,
+        }
+    ]
+
+    monkeypatch.setattr(
+        vector_store,
+        "load_vector_store",
+        lambda: (MockIndex(), metadata),
+    )
+
+    monkeypatch.setattr(
+        vector_store,
+        "generate_embeddings",
+        lambda texts: np.array(
+            [[1.0, 0.0]],
+            dtype=np.float32,
+        ),
+    )
+
+    results = vector_store.search_similar_chunks(
+        "machine learning",
+        top_k=2,
+    )
+
+    assert len(results) == 1
+    assert results[0]["source"] == "ml.pdf"
+    assert results[0]["score"] == pytest.approx(0.95)
