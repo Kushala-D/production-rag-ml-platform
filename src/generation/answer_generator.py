@@ -2,8 +2,15 @@
 from typing import Dict, List
 
 from openai import OpenAI
+from google import genai
+from google.genai import types
 
-from src.utils.config import LLM_MODEL, LLM_PROVIDER, OPENAI_API_KEY
+from src.utils.config import (
+    LLM_MODEL,
+    LLM_PROVIDER,
+    OPENAI_API_KEY,
+    GEMINI_API_KEY,
+)
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -41,7 +48,8 @@ def generate_answer(
     """
     Generate an answer using retrieved document context.
 
-    The answer must be grounded in the supplied context.
+    Supports OpenAI and Google Gemini.
+    Answers must be grounded in the supplied context.
     """
 
     if not question or not question.strip():
@@ -59,18 +67,26 @@ def generate_answer(
 
     context = build_context(retrieved_chunks)
 
-    if LLM_PROVIDER.lower() != "openai":
+    provider = LLM_PROVIDER.lower()
+
+    if provider == "openai":
+        if not OPENAI_API_KEY:
+            raise RuntimeError(
+                "OpenAI API key is not configured. "
+                "Set OPENAI_API_KEY in your .env file."
+            )
+
+    elif provider == "gemini":
+        if not GEMINI_API_KEY:
+            raise RuntimeError(
+                "Gemini API key is not configured. "
+                "Set GEMINI_API_KEY in your .env file."
+            )
+
+    else:
         raise ValueError(
             f"Unsupported LLM provider: {LLM_PROVIDER}"
         )
-
-    if not OPENAI_API_KEY:
-        raise RuntimeError(
-            "OpenAI API key is not configured. "
-            "Set OPENAI_API_KEY in your .env file."
-        )
-
-    client = OpenAI(api_key=OPENAI_API_KEY)
 
     system_prompt = """
     You are a document question-answering assistant.
@@ -98,16 +114,35 @@ def generate_answer(
 
     logger.info("Generating answer using model: %s", LLM_MODEL)
 
-    response = client.chat.completions.create(
-        model=LLM_MODEL,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        temperature=0.2,
-    )
+    if provider == "openai":
 
-    answer = response.choices[0].message.content or ""
+        client = OpenAI(api_key=OPENAI_API_KEY)
+
+        response = client.chat.completions.create(
+            model=LLM_MODEL,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.2,
+        )
+
+        answer = response.choices[0].message.content or ""
+
+    else:
+
+        client = genai.Client(api_key=GEMINI_API_KEY)
+
+        response = client.models.generate_content(
+            model=LLM_MODEL,
+            contents=user_prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                temperature=0.2,
+            ),
+        )
+
+        answer = response.text or ""
 
     sources = []
 

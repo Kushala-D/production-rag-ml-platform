@@ -255,3 +255,117 @@ def test_build_context_with_empty_chunks():
     context = generator_module.build_context([])
 
     assert context == ""
+
+def test_missing_gemini_api_key_rejected(monkeypatch):
+    """Test handling of missing Gemini API key."""
+
+    monkeypatch.setattr(
+        generator_module,
+        "LLM_PROVIDER",
+        "gemini",
+    )
+
+    monkeypatch.setattr(
+        generator_module,
+        "GEMINI_API_KEY",
+        "",
+    )
+
+    chunks = [
+        {
+            "text": "Sample document content.",
+            "metadata": {
+                "source": "sample.pdf",
+                "page": 1,
+            },
+        }
+    ]
+
+    with pytest.raises(
+        RuntimeError,
+        match="Gemini API key is not configured.",
+    ):
+        generator_module.generate_answer(
+            question="Test question",
+            retrieved_chunks=chunks,
+        )
+
+
+def test_successful_gemini_answer_generation(monkeypatch):
+    """Test mocked Gemini response and source references."""
+
+    captured = {}
+
+    class MockModels:
+        def generate_content(self, **kwargs):
+            captured.update(kwargs)
+
+            class Response:
+                text = "  Gemini uses retrieved context.  "
+
+            return Response()
+
+    class MockClient:
+        def __init__(self, api_key):
+            captured["api_key"] = api_key
+            self.models = MockModels()
+
+    monkeypatch.setattr(
+        generator_module.genai,
+        "Client",
+        MockClient,
+    )
+
+    monkeypatch.setattr(
+        generator_module,
+        "LLM_PROVIDER",
+        "gemini",
+    )
+
+    monkeypatch.setattr(
+        generator_module,
+        "GEMINI_API_KEY",
+        "test-gemini-api-key",
+    )
+
+    monkeypatch.setattr(
+        generator_module,
+        "LLM_MODEL",
+        "test-gemini-model",
+    )
+
+    chunks = [
+        {
+            "text": "Gemini uses retrieved context.",
+            "metadata": {
+                "source": "sample.pdf",
+                "page": 1,
+            },
+        }
+    ]
+
+    result = generator_module.generate_answer(
+        question="What does Gemini use?",
+        retrieved_chunks=chunks,
+    )
+
+    assert result["answer"] == (
+        "Gemini uses retrieved context."
+    )
+
+    assert result["model"] == "test-gemini-model"
+
+    assert result["sources"] == [
+        {
+            "source": "sample.pdf",
+            "page": 1,
+        }
+    ]
+
+    assert captured["api_key"] == "test-gemini-api-key"
+    assert captured["model"] == "test-gemini-model"
+    assert captured["config"].temperature == 0.2
+    assert captured["config"].system_instruction is not None
+
+    assert "What does Gemini use?" in captured["contents"]
+    assert "sample.pdf" in captured["contents"]

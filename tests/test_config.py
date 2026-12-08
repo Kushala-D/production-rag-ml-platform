@@ -40,7 +40,7 @@ def run_config_import(env_overrides):
         (
             "LLM_PROVIDER",
             "unsupported",
-            "Unsupported LLM_PROVIDER: unsupported.",
+            "Unsupported LLM_PROVIDER: unsupported. Currently supported providers: openai, gemini.",
         ),
         (
             "TOP_K",

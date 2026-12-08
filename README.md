@@ -4,9 +4,11 @@ A containerized Retrieval-Augmented Generation (RAG) platform that ingests PDF d
 
 The platform is designed with modular architecture, persistent vector storage, retrieval evaluation, automated testing, experiment tracking, and Docker-based local deployment.
 
-> **Implementation status:** PDF ingestion, embedding generation, FAISS retrieval, API, Streamlit frontend, Docker services, and CI are implemented and tested. Live LLM answer generation requires an OpenAI API key and has not yet been validated.
+> **Implementation status:** PDF ingestion, embedding generation, FAISS retrieval with adjacent chunk expansion, API, Streamlit frontend, Docker services, and CI are implemented and tested. Live LLM answer generation has been successfully validated using the Google Gemini API. OpenAI integration is implemented, but live OpenAI answer generation has not yet been validated.
 
 ## Architecture
+
+### RAG pipeline architecture
 
 ```text
                  PDF Documents
@@ -27,17 +29,22 @@ The platform is designed with modular architecture, persistent vector storage, r
              Semantic Similarity Search
                       |
                       v
+              Adjacent Chunk Expansion
+                      |
+                      v
                Retrieved Context
                       |
                       v
                 Answer Generation
-                  OpenAI API
+                 /            \
+           OpenAI API       Gemini API
+                 \            /
                       |
                       v
                 Answer + Sources
 ```
 
-**Application architecture**
+### Application architecture
 
 ```text
              Streamlit Frontend
@@ -49,12 +56,24 @@ The platform is designed with modular architecture, persistent vector storage, r
                FastAPI Backend
                   Port 8000
                       |
-             RAG Pipeline
-               /        \
-          Retrieval   Generation
-             |            |
-           FAISS       OpenAI API
+                  RAG Pipeline
+                 /           \
+            Retrieval     Generation
+                |          /       \
+              FAISS    OpenAI     Gemini
 ```
+
+### Adjacent Chunk Expansion
+
+The retrieval module improves context completeness through adjacent chunk expansion.
+
+- Retrieves the top-k most relevant chunks using FAISS similarity search.
+- Identifies neighboring chunks from the same source document and page.
+- Expands the retrieved context with preceding and following chunks when available.
+- Removes duplicate chunks while preserving original retrieval scores for direct matches.
+- Keeps expansion within the same document page to avoid mixing unrelated page content.
+
+This improves answer quality when relevant information spans multiple text chunks, helping the LLM generate more complete and contextually accurate responses.
 
 ## Key Features
 
@@ -88,7 +107,7 @@ The platform is designed with modular architecture, persistent vector storage, r
 | Numerical Processing | NumPy, Pandas            |
 | Backend              | FastAPI, Uvicorn         |
 | Frontend             | Streamlit                |
-| LLM Integration      | OpenAI API               |
+| LLM Integration      | Google Gemini API, OpenAI API |
 | Experiment Tracking  | MLflow                   |
 | Containerization     | Docker, Docker Compose   |
 | Testing              | Pytest, HTTPX            |
@@ -362,7 +381,7 @@ copy .env.example .env
 cp .env.example .env
 ```
 
-Configure `OPENAI_API_KEY` in `.env` if you want to enable OpenAI answer generation.
+Configure `GEMINI_API_KEY` in `.env` to use Google Gemini, or `OPENAI_API_KEY` to use OpenAI. Set `LLM_PROVIDER` and `LLM_MODEL` to select the provider and model. Never commit your actual `.env` file or API keys.
 
 Build and start the services:
 
@@ -416,9 +435,10 @@ Application configuration is managed through environment variables.
 | `APP_NAME`          | Production RAG Platform | Application name           |
 | `APP_ENV`           | development             | Application environment    |
 | `LOG_LEVEL`         | INFO                    | Logging level              |
-| `LLM_PROVIDER`      | openai                  | LLM provider               |
+| `LLM_PROVIDER`      | openai or gemini         | LLM provider               |
 | `LLM_MODEL`         | gpt-4.1-mini            | LLM model                  |
 | `OPENAI_API_KEY`    | Empty                   | OpenAI credentials         |
+| `GEMINI_API_KEY`    | Empty                   | Google Gemini credentials  |
 | `EMBEDDING_MODEL`   | all-MiniLM-L6-v2        | Embedding model            |
 | `CHUNK_SIZE`        | 800                     | Chunk size                 |
 | `CHUNK_OVERLAP`     | 150                     | Chunk overlap              |
@@ -460,18 +480,18 @@ python -m pytest -q
 
 | Metric             | Result |
 | ------------------ | -----: |
-| Tests passed       |     80 |
+| Tests passed       |     84 |
 | Tests failed       |      0 |
 | Statement coverage |   100% |
 | Branch coverage    |   100% |
-| Source statements  |    328 |
-| Source branches    |     90 |
+| Source statements  |    381 |
+| Source branches    |    118 |
 
 All 10 Python modules under `src/` achieved 100% statement and branch coverage.
 
 One existing MLflow SQLAlchemy deprecation warning remains.
 
-The end-to-end integration test validates PDF loading, text splitting, FAISS indexing, similarity retrieval, and RAG pipeline orchestration. External embedding and LLM services are mocked where appropriate to keep tests repeatable.
+The end-to-end integration test validates PDF loading, text splitting, FAISS indexing, similarity retrieval, adjacent chunk expansion, and RAG pipeline orchestration. External embedding and LLM services are mocked where appropriate to keep tests repeatable.
 
 ## Continuous Integration
 

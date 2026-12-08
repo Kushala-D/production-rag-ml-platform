@@ -9,6 +9,7 @@ langchain-text-splitters
 fastapi
 uvicorn[standard]
 openai
+google-genai
 requests
 python-multipart
 pydantic

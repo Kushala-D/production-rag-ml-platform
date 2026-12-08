@@ -53,14 +53,18 @@ if LOG_LEVEL not in logging.getLevelNamesMapping():
 # LLM settings
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai").strip().lower()
 
-if LLM_PROVIDER != "openai":
+SUPPORTED_LLM_PROVIDERS = {"openai", "gemini"}
+
+if LLM_PROVIDER not in SUPPORTED_LLM_PROVIDERS:
     raise ValueError(
         f"Unsupported LLM_PROVIDER: {LLM_PROVIDER}. "
-        "Currently supported provider: openai."
+        "Currently supported providers: openai, gemini."
     )
 
 LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4.1-mini").strip()
+
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 
 # Embedding settings
 EMBEDDING_MODEL = os.getenv(

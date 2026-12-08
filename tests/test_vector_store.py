@@ -378,3 +378,129 @@ def test_search_similar_chunks_skips_invalid_faiss_indices(
     assert len(results) == 1
     assert results[0]["source"] == "ml.pdf"
     assert results[0]["score"] == pytest.approx(0.95)
+
+
+def test_search_similar_chunks_includes_adjacent_chunks(monkeypatch):
+    """Test that neighboring chunks from the same page are included."""
+
+    metadata = [
+        {
+            "text": "Beginning of the explanation.",
+            "metadata": {
+                "source": "attention.pdf",
+                "page": 5,
+                "chunk": 1,
+            },
+        },
+        {
+            "text": "Middle of the explanation.",
+            "metadata": {
+                "source": "attention.pdf",
+                "page": 5,
+                "chunk": 2,
+            },
+        },
+        {
+            "text": "End of the explanation.",
+            "metadata": {
+                "source": "attention.pdf",
+                "page": 5,
+                "chunk": 3,
+            },
+        },
+    ]
+
+    class MockIndex:
+        ntotal = 3
+
+        def search(self, query_embedding, number_of_results):
+            return (
+                np.array([[0.95]], dtype=np.float32),
+                np.array([[1]], dtype=np.int64),
+            )
+
+    monkeypatch.setattr(
+        vector_store,
+        "load_vector_store",
+        lambda: (MockIndex(), metadata),
+    )
+
+    monkeypatch.setattr(
+        vector_store,
+        "generate_embeddings",
+        lambda texts: np.array([[1.0, 0.0]], dtype=np.float32),
+    )
+
+    results = vector_store.search_similar_chunks(
+        "explanation",
+        top_k=1,
+    )
+
+    assert len(results) == 3
+    assert [r["metadata"]["chunk"] for r in results] == [1, 2, 3]
+    assert results[1]["score"] == pytest.approx(0.95)
+    assert "score" not in results[0]
+    assert "score" not in results[2]
+
+
+def test_search_similar_chunks_removes_duplicate_neighbors(monkeypatch):
+    """Test that adjacent chunks are not returned more than once."""
+
+    metadata = [
+        {
+            "text": "First chunk.",
+            "metadata": {
+                "source": "attention.pdf",
+                "page": 5,
+                "chunk": 1,
+            },
+        },
+        {
+            "text": "Second chunk.",
+            "metadata": {
+                "source": "attention.pdf",
+                "page": 5,
+                "chunk": 2,
+            },
+        },
+        {
+            "text": "Third chunk.",
+            "metadata": {
+                "source": "attention.pdf",
+                "page": 5,
+                "chunk": 3,
+            },
+        },
+    ]
+
+    class MockIndex:
+        ntotal = 3
+
+        def search(self, query_embedding, number_of_results):
+            return (
+                np.array([[0.95, 0.85]], dtype=np.float32),
+                np.array([[1, 2]], dtype=np.int64),
+            )
+
+    monkeypatch.setattr(
+        vector_store,
+        "load_vector_store",
+        lambda: (MockIndex(), metadata),
+    )
+
+    monkeypatch.setattr(
+        vector_store,
+        "generate_embeddings",
+        lambda texts: np.array([[1.0, 0.0]], dtype=np.float32),
+    )
+
+    results = vector_store.search_similar_chunks(
+        "explanation",
+        top_k=2,
+    )
+
+    assert len(results) == 3
+    assert [r["metadata"]["chunk"] for r in results] == [1, 2, 3]
+
+    third_chunk = results[2]
+    assert third_chunk["score"] == pytest.approx(0.85)

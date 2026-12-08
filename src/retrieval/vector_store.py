@@ -81,12 +81,14 @@ def load_vector_store():
     return index, metadata
 
 
+
 def search_similar_chunks(
     query: str,
     top_k: int = TOP_K,
 ) -> List[Dict]:
     """
-    Retrieve the most relevant document chunks for a query.
+    Retrieve relevant chunks and expand context using adjacent
+    chunks from the same source document and page.
     """
 
     if not query or not query.strip():
@@ -107,25 +109,117 @@ def search_similar_chunks(
         number_of_results,
     )
 
-    results = []
+    # Collect directly retrieved chunks.
+    retrieved_results = []
 
     for score, idx in zip(scores[0], indices[0]):
         if idx == -1:
             continue
 
-        results.append(
+        retrieved_results.append(
             {
                 **metadata[int(idx)],
                 "score": float(score),
             }
         )
 
+    # Build a lookup for chunks belonging to the same source and page.
+    chunk_lookup = {}
+
+    for chunk in metadata:
+        chunk_metadata = chunk.get("metadata", {})
+
+        source = chunk_metadata.get("source")
+        page = chunk_metadata.get("page")
+        chunk_number = chunk_metadata.get("chunk")
+
+        if source is not None and page is not None and chunk_number is not None:
+            key = (source, page, chunk_number)
+            chunk_lookup[key] = chunk
+
+    # Expand each retrieved chunk with its immediate neighbors.
+    expanded_results = []
+    seen_chunks = {}
+
+    for result in retrieved_results:
+        chunk_metadata = result.get("metadata", {})
+
+        source = chunk_metadata.get("source")
+        page = chunk_metadata.get("page")
+        chunk_number = chunk_metadata.get("chunk")
+
+        if (
+            source is None
+            or page is None
+            or not isinstance(chunk_number, int)
+        ):
+            candidates = [(result, True)]
+        else:
+            candidates = []
+
+            for number in (
+                chunk_number - 1,
+                chunk_number,
+                chunk_number + 1,
+            ):
+                neighbor = chunk_lookup.get(
+                    (source, page, number)
+                )
+
+                if neighbor is not None:
+                    candidates.append(
+                        (
+                            neighbor,
+                            number == chunk_number,
+                        )
+                    )
+
+        for candidate, directly_retrieved in candidates:
+            candidate_metadata = candidate.get("metadata", {})
+
+            source = candidate_metadata.get(
+            "source", candidate.get("source")
+            )
+            page = candidate_metadata.get(
+            "page", candidate.get("page")
+            )
+            chunk_number = candidate_metadata.get(
+            "chunk", candidate.get("chunk")
+            )
+
+            if source is None or page is None or not isinstance(chunk_number, int):
+                key = ("retrieved", id(candidate))
+            else:
+                key = (source, page, chunk_number)
+
+            if key in seen_chunks:
+                # Preserve the similarity score if this chunk
+                # is also directly retrieved by FAISS.
+                if directly_retrieved:
+                    position = seen_chunks[key]
+                    expanded_results[position] = {
+                        **candidate,
+                        "score": result["score"],
+                    }
+
+                continue
+
+            candidate_result = dict(candidate)
+
+            if directly_retrieved:
+                candidate_result["score"] = result["score"]
+
+            seen_chunks[key] = len(expanded_results)
+            expanded_results.append(candidate_result)
+
     logger.info(
-        "Retrieved %d chunks for the query.",
-        len(results),
+        "Retrieved %d relevant chunks and expanded context to %d chunks.",
+        len(retrieved_results),
+        len(expanded_results),
     )
 
-    return results
+    return expanded_results
+
 
 def add_documents_to_vector_store(chunks: List[Dict]) -> Dict:
     """
